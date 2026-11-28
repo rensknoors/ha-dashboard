@@ -38,7 +38,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/react": "16.3.3",
-    "@trivago/prettier-plugin-sort-imports": "6.0.2",
+    "@trivago/prettier-plugin-sort-imports": "6.0.3",
     "@types/node": "26.6.10",
     "@types/react": "19.3.1",
     "@types/react-dom": "19.3.0",
