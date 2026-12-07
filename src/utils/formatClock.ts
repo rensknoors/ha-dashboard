@@ -1,3 +1,5 @@
+import { getDayKey } from './getDayKey';
+
 const timeZone = import.meta.env.VITE_TIMEZONE ?? 'Europe/Amsterdam';
 
 const clockFormat = new Intl.DateTimeFormat('nl-NL', {
@@ -19,3 +21,9 @@ export const formatClock = (date: Date) => clockFormat.format(date);
 
 export const formatWeekdayClock = (date: Date) =>
   weekdayClockFormat.format(date);
+
+/** Just the time for today, with the weekday for any other day. */
+export const formatClockOrWeekday = (date: Date) =>
+  getDayKey(date) === getDayKey(new Date())
+    ? formatClock(date)
+    : formatWeekdayClock(date);

@@ -3,7 +3,10 @@ export type TariffDay = 'past' | 'today' | 'tomorrow';
 export interface TariffPoint {
   startsAt: Date;
   label: string;
+  /** €/kWh incl. energy tax and VAT. */
   price: number;
+  /** €/kWh without energy tax and VAT; null when Zonneplan leaves it out. */
+  taxExcludedPrice: number | null;
   day: TariffDay;
 }
 

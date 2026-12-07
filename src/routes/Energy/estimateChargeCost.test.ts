@@ -14,6 +14,8 @@ const pointsFrom = (prices: number[]): TariffPoint[] =>
     startsAt: at(index),
     label: '',
     price,
+    // A quarter of every price is tax.
+    taxExcludedPrice: price * 0.75,
     day: 'tomorrow',
   }));
 
@@ -56,8 +58,8 @@ describe('estimateChargeCost', () => {
     );
 
     expect(estimate?.cost).toBeCloseTo(2.5 * 0.2 * 2 + 2.5 * 0.4 + 1.5 * 0.4);
-    expect(estimate?.hours[0].kwh).toBeCloseTo(5);
-    expect(estimate?.hours[1].kwh).toBeCloseTo(4);
+    expect(estimate?.hours[0].gridKwh).toBeCloseTo(5);
+    expect(estimate?.hours[1].gridKwh).toBeCloseTo(4);
     expect(estimate?.hours[0].startsAt).toEqual(at(2));
     expect(estimate?.hours[1].averagePrice).toBeCloseTo(0.4);
   });
@@ -69,6 +71,28 @@ describe('estimateChargeCost', () => {
     expect(estimate?.gridKwh).toBeCloseTo(8);
     expect(estimate?.cost).toBeCloseTo(1.6);
     expect(estimate?.solarSaving).toBeCloseTo(0.4);
+    // The hour table adds up: grid kWh × price = cost.
+    expect(estimate?.hours[0].gridKwh).toBeCloseTo(8);
+    expect(estimate?.hours[0].averagePrice).toBeCloseTo(0.2);
+  });
+
+  it('splits the cost into energy price and tax', () => {
+    const estimate = estimateChargeCost(baseInput());
+
+    expect(estimate?.energyCost).toBeCloseTo(1.5);
+    expect(estimate?.taxCost).toBeCloseTo(0.5);
+  });
+
+  it('leaves the tax split out when a price lacks it', () => {
+    const points = pointsFrom([0.2, 0.2, 0.2, 0.2]).map((point) => ({
+      ...point,
+      taxExcludedPrice: null,
+    }));
+    const estimate = estimateChargeCost(baseInput({ points }));
+
+    expect(estimate?.cost).toBeCloseTo(2);
+    expect(estimate?.energyCost).toBeNull();
+    expect(estimate?.taxCost).toBeNull();
   });
 
   it('caps the energy at what a short window can deliver', () => {
@@ -83,12 +107,25 @@ describe('estimateChargeCost', () => {
     const estimate = estimateChargeCost(
       baseInput({
         window: { startsAt: at(0), endsAt: at(8) },
-        now: new Date(at(4).getTime() + 60_000),
+        now: at(4),
       })
     );
 
     expect(estimate?.cost).toBeCloseTo(4);
-    expect(estimate?.costIfNow).toBeNull();
+    expect(estimate?.savingVsNow).toBeNull();
+  });
+
+  it('does not bill the part of the current quarter that is over', () => {
+    const estimate = estimateChargeCost(
+      baseInput({
+        window: { startsAt: at(0), endsAt: at(1) },
+        // 10 minutes left of a 15-minute quarter at 10 kW: 1.67 kWh.
+        now: new Date(at(0).getTime() + 5 * 60_000),
+      })
+    );
+
+    expect(estimate?.totalKwh).toBeCloseTo(10 / 6);
+    expect(estimate?.cost).toBeCloseTo((10 / 6) * 0.2);
   });
 
   it('compares with charging right now', () => {
@@ -100,7 +137,7 @@ describe('estimateChargeCost', () => {
     );
 
     expect(estimate?.cost).toBeCloseTo(4);
-    expect(estimate?.costIfNow).toBeCloseTo(2);
+    expect(estimate?.savingVsNow).toBeCloseTo(-2);
   });
 
   it('returns null when the battery is already at target', () => {

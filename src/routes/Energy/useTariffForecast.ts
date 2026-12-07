@@ -16,6 +16,7 @@ const forecastEntrySchema = z.object({
   price_tax_included: z.object({
     amount: z.number(),
   }),
+  price_tax_excluded: z.object({ amount: z.number() }).optional(),
 });
 
 const forecastSchema = z.array(forecastEntrySchema);
@@ -55,6 +56,9 @@ export const useTariffForecast = () => {
             startsAt,
             label: formatClock(startsAt),
             price: entry.price_tax_included.amount / PRICE_SCALE,
+            taxExcludedPrice: entry.price_tax_excluded
+              ? entry.price_tax_excluded.amount / PRICE_SCALE
+              : null,
             day: classifyDay(startsAt, todayKey, tomorrowKey),
           };
         })

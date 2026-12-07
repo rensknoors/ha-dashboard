@@ -3,17 +3,18 @@ import { ReactNode } from 'react';
 
 import { Dialog } from '@/components/atoms/Dialog/Dialog';
 import { formatCents } from '@/utils/formatCents';
-import { formatClock, formatWeekdayClock } from '@/utils/formatClock';
+import { formatClock } from '@/utils/formatClock';
 import { formatCurrency } from '@/utils/formatCurrency';
-import { getDayKey } from '@/utils/getDayKey';
 import { getTariffColor } from '@/utils/getTariffColor';
 
 import { CHARGE_EFFICIENCY, ChargeCostEstimate } from '../estimateChargeCost';
-import { ChargePlan } from '../useChargePlan';
 
 interface ChargeCostDialogProps {
   open: boolean;
-  plan: ChargePlan;
+  /** When and how far the car charges, e.g. "di 03:45 – 05:15 · 76% → 100%". */
+  subtitle: string;
+  /** The session already runs, so the estimate covers what is left. */
+  isActive: boolean;
   estimate: ChargeCostEstimate;
   onClose: () => void;
 }
@@ -28,13 +29,11 @@ const formatKwh = (value: number) => `${kwhFormat.format(value)} kWh`;
 /** Below this the solar share rounds away; say so instead of "0,0 kWh". */
 const MIN_SOLAR_KWH = 0.05;
 
-const formatStart = (date: Date) =>
-  getDayKey(date) === getDayKey(new Date())
-    ? formatClock(date)
-    : formatWeekdayClock(date);
+/** Amounts that round to € 0,00 are not worth a line. */
+const MIN_SHOWN_EUR = 0.005;
 
 const SectionTitle = ({ children }: { children: ReactNode }) => (
-  <h3 className="text-mist-muted text-xs font-semibold tracking-[0.12em] uppercase">
+  <h3 className="text-mist-muted text-sm font-semibold tracking-[0.1em] uppercase">
     {children}
   </h3>
 );
@@ -69,30 +68,20 @@ const BreakdownRow = ({
 
 export const ChargeCostDialog = ({
   open,
-  plan,
+  subtitle,
+  isActive,
   estimate,
   onClose,
 }: ChargeCostDialogProps) => {
-  const { window, isActive, plannedBatteryLevel, targetLevel } = plan;
   const lossPercent = Math.round((1 - CHARGE_EFFICIENCY) * 100);
-  const saving =
-    estimate.costIfNow === null ? null : estimate.costIfNow - estimate.cost;
-
-  const when = window
-    ? isActive
-      ? `Nu tot ${formatClock(window.endsAt)}`
-      : `${formatStart(window.startsAt)} – ${formatClock(window.endsAt)}`
-    : null;
-  const levels =
-    plannedBatteryLevel === null || targetLevel === null
-      ? null
-      : `${Math.round(plannedBatteryLevel)}% → ${Math.round(targetLevel)}%`;
+  const saving = estimate.savingVsNow;
+  const hasSolar = estimate.solarKwh >= MIN_SOLAR_KWH;
 
   return (
     <Dialog
       open={open}
       title="Laadkosten Tesla"
-      subtitle={[when, levels].filter(Boolean).join(' · ')}
+      subtitle={subtitle}
       onClose={onClose}
       className="w-[36rem]"
     >
@@ -108,7 +97,7 @@ export const ChargeCostDialog = ({
           </div>
           <div className="flex flex-col items-end gap-1 text-right">
             <span>gem. {formatCents(estimate.averagePrice)}/kWh</span>
-            {saving !== null && Math.abs(saving) >= 0.01 && (
+            {saving !== null && Math.abs(saving) >= MIN_SHOWN_EUR && (
               <span
                 className={clsx(
                   'rounded-full px-2.5 py-0.5 text-sm font-semibold',
@@ -128,8 +117,8 @@ export const ChargeCostDialog = ({
           <SectionTitle>Stroomprijs per uur</SectionTitle>
           <div className="text-mist-muted grid grid-cols-[1fr_6rem_6.5rem_5.5rem] gap-3 pt-2 text-sm">
             <span>Tijd</span>
-            <span className="text-right">Geladen</span>
-            <span className="text-right">Prijs</span>
+            <span className="text-right">Van het net</span>
+            <span className="text-right">Prijs incl. btw</span>
             <span className="text-right">Kosten</span>
           </div>
           {estimate.hours.map((hour) => (
@@ -141,7 +130,7 @@ export const ChargeCostDialog = ({
                 {formatClock(hour.startsAt)} – {formatClock(hour.endsAt)}
               </span>
               <span className="text-mist-muted text-right">
-                {formatKwh(hour.kwh)}
+                {formatKwh(hour.gridKwh)}
               </span>
               <span className="flex items-center justify-end gap-2">
                 <span
@@ -169,22 +158,30 @@ export const ChargeCostDialog = ({
           />
           <BreakdownRow
             label="Zonnestroom"
-            hint={
-              estimate.solarKwh < MIN_SOLAR_KWH
-                ? 'geen zon verwacht'
-                : 'schatting'
-            }
-            kwh={
-              estimate.solarKwh < MIN_SOLAR_KWH
-                ? '—'
-                : `− ${formatKwh(estimate.solarKwh)}`
-            }
+            hint={hasSolar ? 'schatting, gratis' : 'geen zon verwacht'}
+            kwh={hasSolar ? `− ${formatKwh(estimate.solarKwh)}` : '—'}
             amount={
-              estimate.solarSaving >= 0.005
+              estimate.solarSaving >= MIN_SHOWN_EUR
                 ? `− ${formatCurrency(estimate.solarSaving)}`
                 : undefined
             }
           />
+          {estimate.energyCost !== null && estimate.taxCost !== null && (
+            <>
+              <BreakdownRow
+                label="Stroom"
+                hint="kale prijs"
+                kwh=""
+                amount={formatCurrency(estimate.energyCost)}
+              />
+              <BreakdownRow
+                label="Belastingen"
+                hint="energiebelasting en btw"
+                kwh=""
+                amount={formatCurrency(estimate.taxCost)}
+              />
+            </>
+          )}
           <BreakdownRow
             label="Van het net"
             kwh={formatKwh(estimate.gridKwh)}
@@ -192,11 +189,6 @@ export const ChargeCostDialog = ({
             isTotal
           />
         </section>
-
-        <p className="text-mist-muted text-sm leading-relaxed">
-          Zonneplan-prijzen per kwartier, incl. belastingen. Zonnestroom is een
-          schatting en kost niets.
-        </p>
       </div>
     </Dialog>
   );

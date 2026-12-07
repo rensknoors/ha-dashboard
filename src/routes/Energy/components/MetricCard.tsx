@@ -21,7 +21,7 @@ interface MetricCardProps {
   /** Small, subtle status shown next to the label. */
   indicator?: string;
   value: ReactNode;
-  sublabel?: string;
+  sublabel?: ReactNode;
   variant?: CardVariant;
   onClick?: () => void;
 }

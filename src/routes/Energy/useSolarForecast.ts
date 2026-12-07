@@ -37,12 +37,13 @@ export const useSolarForecast = () => {
     const tomorrowKey = getDayKey(tomorrow);
 
     for (const [dayKey, radiationSum] of radiationByDay) {
+      // forecast.solar only knows today and tomorrow; other days get no solar.
       const targetKwh =
-        dayKey === tomorrowKey
-          ? productionTomorrow
-          : dayKey === todayKey
-            ? productionToday
-            : productionToday;
+        dayKey === todayKey
+          ? productionToday
+          : dayKey === tomorrowKey
+            ? productionTomorrow
+            : null;
       if (!targetKwh || radiationSum <= 0) {
         continue;
       }
