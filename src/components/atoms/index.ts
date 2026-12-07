@@ -1,6 +1,7 @@
 export * from './Badge';
 export * from './Card';
 export * from './CurrentDate';
+export * from './Dialog';
 export * from './IconBadge';
 export * from './Label';
 export * from './StatChip';

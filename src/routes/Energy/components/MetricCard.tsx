@@ -23,6 +23,7 @@ interface MetricCardProps {
   value: ReactNode;
   sublabel?: string;
   variant?: CardVariant;
+  onClick?: () => void;
 }
 
 export const MetricCard = ({
@@ -33,9 +34,11 @@ export const MetricCard = ({
   value,
   sublabel,
   variant = 'surface',
+  onClick,
 }: MetricCardProps) => (
   <Card
     variant={variant}
+    onClick={onClick}
     className={clsx('flex items-center gap-4 px-4 py-3', className)}
   >
     <IconBadge size={28} className={iconTone[variant]}>

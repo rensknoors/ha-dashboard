@@ -10,7 +10,11 @@ export interface ChargePlan {
   /** The HA plan wants the car charging right now. */
   isActive: boolean;
   batteryLevel: number | null;
+  /** The level HA plans with: the assumed level while the car sleeps. */
+  plannedBatteryLevel: number | null;
   targetLevel: number | null;
+  batteryCapacityKwh: number | null;
+  chargePowerKw: number | null;
   isHome: boolean;
   isPluggedIn: boolean;
 }
@@ -23,8 +27,17 @@ export const useChargePlan = (): ChargePlan => {
   const batteryLevel = parseNumber(
     useEntity('sensor.tesla_model_3_battery_level').state
   );
+  const assumedLevel = parseNumber(
+    useEntity('input_number.tesla_aangenomen_accuniveau').state
+  );
   const targetLevel = parseNumber(
     useEntity('input_number.tesla_doelniveau').state
+  );
+  const batteryCapacityKwh = parseNumber(
+    useEntity('input_number.tesla_accucapaciteit').state
+  );
+  const chargePowerKw = parseNumber(
+    useEntity('input_number.tesla_laadvermogen').state
   );
   const isHome =
     useEntity('device_tracker.tesla_model_3_location').state === 'home';
@@ -33,5 +46,15 @@ export const useChargePlan = (): ChargePlan => {
 
   const window = useMemo(() => parseChargePlan(plan), [plan]);
 
-  return { window, isActive, batteryLevel, targetLevel, isHome, isPluggedIn };
+  return {
+    window,
+    isActive,
+    batteryLevel,
+    plannedBatteryLevel: batteryLevel ?? assumedLevel,
+    targetLevel,
+    batteryCapacityKwh,
+    chargePowerKw,
+    isHome,
+    isPluggedIn,
+  };
 };

@@ -1,15 +1,19 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { BiCar, BiTimeFive } from 'react-icons/bi';
 import { BsLightningChargeFill } from 'react-icons/bs';
 
 import { formatClock, formatWeekdayClock } from '@/utils/formatClock';
+import { formatCurrency } from '@/utils/formatCurrency';
 import { getDayKey } from '@/utils/getDayKey';
 
+import { ChargeCostEstimate } from '../estimateChargeCost';
 import { ChargePlan } from '../useChargePlan';
+import { ChargeCostDialog } from './ChargeCostDialog';
 import { MetricCard } from './MetricCard';
 
 interface CarChargeCardProps {
   plan: ChargePlan;
+  estimate: ChargeCostEstimate | null;
 }
 
 const formatStart = (date: Date) =>
@@ -68,12 +72,35 @@ const getIndicator = ({ isHome, isPluggedIn }: ChargePlan) => {
   return undefined;
 };
 
-export const CarChargeCard = ({ plan }: CarChargeCardProps) => (
-  <MetricCard
-    className="border-0"
-    variant="panel"
-    label={plan.batteryLevel === null ? 'Tesla' : `Tesla ${plan.batteryLevel}%`}
-    indicator={getIndicator(plan)}
-    {...getContent(plan)}
-  />
-);
+export const CarChargeCard = ({ plan, estimate }: CarChargeCardProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const content = getContent(plan);
+
+  return (
+    <>
+      <MetricCard
+        className="border-0"
+        variant="panel"
+        label={
+          plan.batteryLevel === null ? 'Tesla' : `Tesla ${plan.batteryLevel}%`
+        }
+        indicator={getIndicator(plan)}
+        {...content}
+        sublabel={
+          estimate
+            ? `${content.sublabel} · ${formatCurrency(estimate.cost)}`
+            : content.sublabel
+        }
+        onClick={estimate ? () => setIsOpen(true) : undefined}
+      />
+      {estimate && (
+        <ChargeCostDialog
+          open={isOpen}
+          plan={plan}
+          estimate={estimate}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
+    </>
+  );
+};
