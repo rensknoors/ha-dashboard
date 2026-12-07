@@ -8,15 +8,23 @@ import { MetricCard } from './components/MetricCard';
 import { PriceNowCard } from './components/PriceNowCard';
 import { TariffChartCard } from './components/TariffChartCard';
 import { TodayCard } from './components/TodayCard';
+import { useChargeCost } from './useChargeCost';
 import { useChargePlan } from './useChargePlan';
 import { useEnergyTariffs } from './useEnergyTariffs';
 import { useTariffForecast } from './useTariffForecast';
 
 const Energy = () => {
   const tariffs = useEnergyTariffs();
-  const { chartPoints, chartNowIndex, dayBoundaries, today, currentPrice } =
-    useTariffForecast();
+  const {
+    points,
+    chartPoints,
+    chartNowIndex,
+    dayBoundaries,
+    today,
+    currentPrice,
+  } = useTariffForecast();
   const chargePlan = useChargePlan();
+  const chargeCost = useChargeCost(chargePlan, points);
 
   return (
     <div className="text-mist flex h-full w-full gap-6">
@@ -64,7 +72,7 @@ const Energy = () => {
                 : `${formatCurrency(tariffs.currentGasTariff)} /m³`
             }
           />
-          <CarChargeCard plan={chargePlan} />
+          <CarChargeCard plan={chargePlan} estimate={chargeCost} />
         </div>
       </main>
     </div>
