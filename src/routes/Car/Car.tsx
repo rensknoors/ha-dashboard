@@ -31,7 +31,11 @@ const Car = () => {
           )}
         >
           <SceneErrorBoundary>
-            <CarScene view={status.isCharging ? 'chargePort' : 'overview'}>
+            <CarScene
+              view={
+                status.chargeState === 'unplugged' ? 'overview' : 'chargePort'
+              }
+            >
               <Suspense fallback={null}>
                 <TeslaModel
                   parts={parts}
@@ -42,7 +46,7 @@ const Car = () => {
                       toggle: () => setConfirmation('openFrunk'),
                     },
                   }}
-                  isCharging={status.isCharging}
+                  chargeState={status.chargeState}
                   flashCount={flashCount}
                   onReady={handleReady}
                 />

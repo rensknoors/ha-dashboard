@@ -5,6 +5,7 @@ import { parseNumber } from '@/utils/parseNumber';
 
 import { CarConnection, CarState, CarToggle, PartState } from './types';
 import { useOptimisticState } from './useOptimisticState';
+import { getChargeState } from './utils/getChargeState';
 
 const UNAVAILABLE_STATES = new Set(['unavailable', 'unknown']);
 
@@ -47,6 +48,7 @@ export const useCarState = (): CarState => {
   const batteryLevel = useEntity('sensor.tesla_model_3_battery_level');
   const range = useEntity('sensor.tesla_model_3_battery_range');
   const charging = useEntity('sensor.tesla_model_3_charging');
+  const chargeCable = useEntity('binary_sensor.tesla_model_3_charge_cable');
   const chargerPower = useEntity('sensor.tesla_model_3_charger_power');
   const timeToFull = useEntity('sensor.tesla_model_3_time_to_full_charge');
   const insideTemperature = useEntity(
@@ -109,14 +111,18 @@ export const useCarState = (): CarState => {
     isOn ? sentryEntity.service.turnOn() : sentryEntity.service.turnOff()
   );
 
-  const isCharging = charging.state === 'charging';
+  const chargeState = getChargeState({
+    charging: charging.state,
+    cable: chargeCable.state,
+  });
+  const isCharging = chargeState === 'charging';
 
   const status = useMemo(
     () => ({
       connection: getConnection(connection.state),
       batteryLevel: parseNumber(batteryLevel.state),
       range: parseNumber(range.state),
-      isCharging,
+      chargeState,
       chargerPower: isCharging ? parseNumber(chargerPower.state) : null,
       fullyChargedAt: isCharging ? parseTimestamp(timeToFull.state) : null,
       insideTemperature: parseNumber(insideTemperature.state),
@@ -124,6 +130,7 @@ export const useCarState = (): CarState => {
     }),
     [
       batteryLevel.state,
+      chargeState,
       chargerPower.state,
       connection.state,
       insideTemperature.state,

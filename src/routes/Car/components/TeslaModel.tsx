@@ -21,6 +21,7 @@ import {
 import {
   AnimatedPart,
   CarHotspot as CarHotspotState,
+  ChargeState,
   HotspotPart,
   PartState,
 } from '../types';
@@ -42,7 +43,7 @@ import { LampFlash } from './LampFlash';
 interface TeslaModelProps {
   parts: Record<AnimatedPart, PartState>;
   hotspots: Record<HotspotPart, CarHotspotState>;
-  isCharging: boolean;
+  chargeState: ChargeState;
   /** Goes up by one for every time the lights should flash. */
   flashCount: number;
   onReady: () => void;
@@ -51,7 +52,7 @@ interface TeslaModelProps {
 export const TeslaModel = ({
   parts,
   hotspots,
-  isCharging,
+  chargeState,
   flashCount,
   onReady,
 }: TeslaModelProps) => {
@@ -150,7 +151,7 @@ export const TeslaModel = ({
           position={chargePort.position}
           socket={materials?.chargeSocket}
           isOpen={hotspots.chargePort.isOpen}
-          isCharging={isCharging}
+          chargeState={chargeState}
         />
       ) : null}
       {materials ? (

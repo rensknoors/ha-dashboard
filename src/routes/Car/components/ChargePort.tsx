@@ -1,5 +1,6 @@
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
+import { clsx } from 'clsx';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   CatmullRomCurve3,
@@ -9,6 +10,7 @@ import {
   Vector3,
 } from 'three';
 
+import { ChargeState } from '../types';
 import { FlapHinge } from '../utils/createFlapHinge';
 
 interface ChargePortProps {
@@ -17,28 +19,32 @@ interface ChargePortProps {
   /** Center of the port in the world, in meters. */
   position: Vector3;
   isOpen: boolean;
-  isCharging: boolean;
+  chargeState: ChargeState;
 }
 
-/** Swings the flap, lights the logo and plugs in the cable while charging. */
+/**
+ * Swings the flap and shows the cable while it is plugged in. The light tells
+ * whether the car charges: pulsing green, or steady blue when it does not.
+ */
 export const ChargePort = ({
   hinge,
   socket,
   position,
   isOpen,
-  isCharging,
+  chargeState,
 }: ChargePortProps) => {
   const invalidate = useThree((state) => state.invalidate);
-  const target = isOpen || isCharging ? 1 : 0;
+  const isPluggedIn = chargeState !== 'unplugged';
+  const target = isOpen || isPluggedIn ? 1 : 0;
   const amount = useRef(target);
 
   useEffect(() => {
     if (socket) {
-      socket.emissive = new Color(isCharging ? CHARGING_GREEN : IDLE_WHITE);
-      socket.emissiveIntensity = isCharging ? 5 : 1.5;
+      socket.emissive = new Color(LOGO_COLORS[chargeState]);
+      socket.emissiveIntensity = isPluggedIn ? 5 : 1.5;
     }
     invalidate();
-  }, [invalidate, isCharging, socket, target]);
+  }, [chargeState, invalidate, isPluggedIn, socket, target]);
 
   // The model outlives this screen, so leave it the way it was found.
   useEffect(() => {
@@ -61,10 +67,10 @@ export const ChargePort = ({
     invalidate();
   });
 
-  return isCharging ? (
+  return isPluggedIn ? (
     <>
       <ChargeCable from={position} />
-      <ChargeGlow position={position} />
+      <ChargeGlow position={position} isCharging={chargeState === 'charging'} />
     </>
   ) : null;
 };
@@ -107,7 +113,13 @@ const ChargeCable = ({ from }: { from: Vector3 }) => {
  * Pulses in CSS on purpose: animating it in the scene would keep the GPU of the
  * tablet busy for as long as the car charges.
  */
-const ChargeGlow = ({ position }: { position: Vector3 }) => {
+const ChargeGlow = ({
+  position,
+  isCharging,
+}: {
+  position: Vector3;
+  isCharging: boolean;
+}) => {
   const glowRef = useRef<HTMLDivElement>(null);
 
   // HTML draws over the car, so hide it when the port faces away from us.
@@ -121,14 +133,24 @@ const ChargeGlow = ({ position }: { position: Vector3 }) => {
   return (
     <Html position={position} center zIndexRange={[5, 0]} pointerEvents="none">
       <div ref={glowRef} className="transition-opacity duration-300">
-        <div className="size-28 animate-pulse rounded-full bg-[radial-gradient(circle,rgb(74_222_128/85%),rgb(74_222_128/28%)_40%,transparent_70%)] mix-blend-screen [animation-duration:2.4s] motion-reduce:animate-none" />
+        <div
+          className={clsx(
+            'size-28 rounded-full mix-blend-screen',
+            isCharging
+              ? 'animate-pulse bg-[radial-gradient(circle,rgb(74_222_128/85%),rgb(74_222_128/28%)_40%,transparent_70%)] [animation-duration:2.4s] motion-reduce:animate-none'
+              : 'bg-[radial-gradient(circle,rgb(59_130_246/85%),rgb(59_130_246/28%)_40%,transparent_70%)]'
+          )}
+        />
       </div>
     </Html>
   );
 };
 
-const CHARGING_GREEN = '#22ff66';
-const IDLE_WHITE = '#dfe8ff';
+const LOGO_COLORS: Record<ChargeState, string> = {
+  unplugged: '#dfe8ff',
+  pluggedIn: '#2f7dff',
+  charging: '#22ff66',
+};
 const SWING_SPEED = 5;
 const MAX_FRAME_DELTA = 1 / 30;
 const PLUG_OFFSET_Y = -0.02;

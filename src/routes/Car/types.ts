@@ -15,11 +15,13 @@ export interface PartState {
 
 export type CarConnection = 'online' | 'asleep' | 'unavailable';
 
+export type ChargeState = 'unplugged' | 'pluggedIn' | 'charging';
+
 export interface CarStatus {
   connection: CarConnection;
   batteryLevel: number | null;
   range: number | null;
-  isCharging: boolean;
+  chargeState: ChargeState;
   chargerPower: number | null;
   fullyChargedAt: Date | null;
   insideTemperature: number | null;
