@@ -7,11 +7,14 @@ import { LightCard } from '@/components/molecules/LightCard/LightCard';
 import { MediaCard } from '@/components/molecules/MediaCard/MediaCard';
 import { useActiveMediaPlayer } from '@/hooks/useActiveMediaPlayer';
 import { useLowBatteryNotification } from '@/hooks/useLowBatteryNotification';
+import { getLightLabels } from '@/party/texts';
+import { usePartyPhase } from '@/party/usePartyPhase';
 
 const Home = () => {
   useLowBatteryNotification();
 
   const activeMediaPlayer = useActiveMediaPlayer();
+  const lightLabels = getLightLabels(usePartyPhase());
 
   return (
     <div className="flex h-full w-full gap-6">
@@ -44,10 +47,16 @@ const Home = () => {
         <MediaCard player={activeMediaPlayer} />
 
         <div className="grid grid-cols-2 gap-6">
-          <LightCard entity="light.kitchen_group" />
-          <LightCard entity="light.living_room_group" />
-          <LightCard entity="light.christmas_tree" />
-          <LightCard entity="light.garden_group" />
+          <LightCard entity="light.kitchen_group" label={lightLabels.kitchen} />
+          <LightCard
+            entity="light.living_room_group"
+            label={lightLabels.livingRoom}
+          />
+          <LightCard
+            entity="light.christmas_tree"
+            label={lightLabels.christmasTree}
+          />
+          <LightCard entity="light.garden_group" label={lightLabels.garden} />
         </div>
       </div>
     </div>

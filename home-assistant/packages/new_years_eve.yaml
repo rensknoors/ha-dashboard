@@ -1,0 +1,494 @@
+# New Year's Eve package for Home Assistant: light show, music and tablet.
+#
+# Install: create a `packages` folder next to configuration.yaml, put this file
+# in it and add this to configuration.yaml (under the existing `homeassistant:`
+# key, if there is one):
+#   homeassistant:
+#     packages: !include_dir_named packages
+# then check the configuration and restart Home Assistant. File names in that
+# folder must be unique and may not contain hyphens.
+#
+# Rehearse: run script.nye_rehearsal. It opens the dashboard on the tablet half a
+# minute before a pretend midnight and starts the show along with it.
+#
+# Watching the countdown on TV: set input_number.nye_tv_delay to the number of
+# seconds the TV runs behind. The show and the tablet then wait that much longer.
+
+input_number:
+  nye_tv_delay:
+    name: NYE TV delay
+    icon: mdi:television-play
+    min: 0
+    max: 180
+    step: 0.1
+    mode: box
+    unit_of_measurement: s
+
+rest_command:
+  # Home Assistant has no control for the LED at which effects start.
+  nye_wled_start_led:
+    url: http://192.168.86.246/json/state
+    method: post
+    content_type: application/json
+    payload: '{"seg": [{"id": 0, "of": {{ led }}}]}'
+
+script:
+  nye_finale:
+    alias: NYE finale
+    description: Starts 30 seconds before midnight. Dims the lights, then the show.
+    mode: single
+    variables:
+      # Midnight on TV, which is later than the real one.
+      midnight: >-
+        {{ now().timestamp() + 30 + states('input_number.nye_tv_delay') | float(0) }}
+      # nye_sync restarts the show halfway: the lamps are then already remembered.
+      is_restart: false
+      volume: 0.25
+      # Until about the end of the song, which starts shortly after midnight.
+      show_seconds: 230
+      volume_before: >-
+        {{ state_attr('media_player.sonos_living_room', 'volume_level')
+           | default(0.1, true) }}
+      # Downstairs and garden only. These change color at full brightness.
+      color_lamps:
+        - light.vloerlamp
+        - light.hue_sana
+        - light.hue_impress_outdoor_wall_1
+        - light.hue_go_1
+      # These return to the level they had before the show.
+      white_lamps:
+        - light.hue_ambiance_spot_1
+        - light.hue_ambiance_spot_2
+        - light.hue_ambiance_spot_3
+        - light.hue_ambiance_spot_4
+        - light.hue_ambiance_spot_5
+        - light.hue_ambiance_spot_6
+        - light.garagedeur
+        - light.hue_filament_bulb_1
+        - light.hue_filament_bulb_2
+        - light.hue_filament_bulb_3
+        - light.hue_milliskin_spot_1
+        - light.hue_milliskin_spot_2
+        - light.hue_milliskin_spot_3
+      colors:
+        - [255, 170, 40]
+        - [255, 40, 110]
+        - [40, 120, 255]
+        - [170, 60, 255]
+        - [60, 255, 120]
+    sequence:
+      - delay:
+          seconds: '{{ [midnight - 30 - now().timestamp(), 0] | max }}'
+      # Remember how every lamp was set.
+      - if: '{{ not is_restart }}'
+        then:
+          - action: scene.create
+            data:
+              scene_id: nye_white_before
+              snapshot_entities: '{{ white_lamps }}'
+          - action: scene.create
+            data:
+              scene_id: nye_color_before
+              snapshot_entities: >-
+                {{ color_lamps + ['light.wled_2', 'number.wled_intensity_2'] }}
+      - action: script.turn_on
+        target:
+          entity_id: script.nye_wled_countdown
+        data:
+          variables:
+            midnight: '{{ midnight }}'
+      - delay:
+          seconds: '{{ [midnight - 10 - now().timestamp(), 0] | max }}'
+      # The tree stays on and the WLED counts down, so only the lamps dim.
+      # Lamps that are off stay off.
+      - action: light.turn_on
+        continue_on_error: true
+        target:
+          entity_id: >-
+            {{ (color_lamps + white_lamps) | select('is_state', 'on') | list }}
+        data:
+          brightness_pct: 5
+          transition: 8
+      - delay:
+          seconds: '{{ [midnight - now().timestamp(), 0] | max }}'
+      - parallel:
+          - action: scene.turn_on
+            continue_on_error: true
+            target:
+              entity_id: scene.nye_white_before
+            data:
+              transition: 1
+          - action: light.turn_on
+            continue_on_error: true
+            target:
+              entity_id: '{{ color_lamps }}'
+            data:
+              brightness_pct: 100
+              rgb_color: [255, 170, 40]
+              transition: 0
+          - sequence:
+              - action: light.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: light.wled_2
+                data:
+                  brightness_pct: 100
+                  rgb_color: [255, 170, 40]
+                  effect: Fireworks
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: number.wled_intensity_2
+                data:
+                  value: 200
+      - delay: '00:00:03'
+      # The TV sound comes from the Sonos too, so the song waits until the TV has
+      # counted down. Runs alongside, so a slow Sonos cannot delay the lights.
+      - action: script.turn_on
+        target:
+          entity_id: script.nye_play_song
+        data:
+          variables:
+            volume: '{{ volume }}'
+            volume_before: '{{ volume_before }}'
+      # One lamp per second until the song ends. That stays within what a Hue
+      # bridge can handle, and it fades instead of strobing.
+      - repeat:
+          while: '{{ now().timestamp() < midnight + show_seconds }}'
+          sequence:
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: '{{ color_lamps[repeat.index % (color_lamps | length)] }}'
+              data:
+                brightness_pct: 100
+                rgb_color: '{{ colors[repeat.index % (colors | length)] }}'
+                transition: 0.8
+            - delay: '00:00:01'
+      # Everything back to how it was before the show.
+      - action: scene.turn_on
+        target:
+          entity_id: scene.nye_color_before
+        data:
+          transition: 4
+      - action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: select.wled_live_override_2
+        data:
+          option: '0'
+      - action: rest_command.nye_wled_start_led
+        continue_on_error: true
+        data:
+          led: 0
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.sonos_living_room
+        data:
+          volume_level: '{{ volume_before }}'
+
+  nye_play_song:
+    alias: NYE play song
+    description: Switches the Sonos from the TV to the chorus of the song.
+    mode: single
+    fields:
+      volume:
+        description: Volume of the song.
+      volume_before:
+        description: Volume of the TV, for when the song does not start.
+    variables:
+      give_up_at: '{{ now().timestamp() + 40 }}'
+    sequence:
+      # Silent until the chorus is ready.
+      - action: media_player.volume_set
+        target:
+          entity_id: media_player.sonos_living_room
+        data:
+          volume_level: 0
+      - action: media_player.play_media
+        continue_on_error: true
+        target:
+          entity_id: media_player.sonos_living_room
+        data:
+          # ABBA - Happy New Year (Super Trouper)
+          media_content_id: https://open.spotify.com/track/4AsvGVDWs16fqIiIdDzyvX
+          media_content_type: music
+      # After TV sound the Sonos sometimes loads the song but stays paused, so
+      # press play until it really plays.
+      - repeat:
+          until: >-
+            {{ now().timestamp() > give_up_at
+               or (is_state('media_player.sonos_living_room', 'playing')
+               and 'spotify' in (state_attr('media_player.sonos_living_room',
+               'media_content_id') or '')) }}
+          sequence:
+            - wait_template: >-
+                {{ is_state('media_player.sonos_living_room', 'playing')
+                   and 'spotify' in (state_attr('media_player.sonos_living_room',
+                   'media_content_id') or '') }}
+              timeout: '00:00:03'
+            - if: '{{ not wait.completed }}'
+              then:
+                - action: media_player.media_play
+                  continue_on_error: true
+                  target:
+                    entity_id: media_player.sonos_living_room
+      - if: '{{ now().timestamp() > give_up_at }}'
+        then:
+          # Better the TV than silence.
+          - action: media_player.select_source
+            continue_on_error: true
+            target:
+              entity_id: media_player.sonos_living_room
+            data:
+              source: TV
+          - action: media_player.volume_set
+            target:
+              entity_id: media_player.sonos_living_room
+            data:
+              volume_level: '{{ volume_before }}'
+        else:
+          # The first chorus is at 0:44. Skipping ahead makes the Sonos buffer
+          # again, so wait a moment before turning up the sound.
+          - action: media_player.media_seek
+            continue_on_error: true
+            target:
+              entity_id: media_player.sonos_living_room
+            data:
+              seek_position: 41
+          - delay: '00:00:02'
+          - action: media_player.volume_set
+            target:
+              entity_id: media_player.sonos_living_room
+            data:
+              volume_level: '{{ volume }}'
+
+  nye_sync:
+    alias: NYE sync
+    description: Run this when the TV shows 10. The show continues from there.
+    mode: restart
+    variables:
+      midnight: '{{ now().timestamp() + 10 }}'
+      is_restart: "{{ is_state('script.nye_wled_countdown', 'on') }}"
+    sequence:
+      - action: script.turn_off
+        target:
+          entity_id:
+            - script.nye_finale
+            - script.nye_wled_countdown
+      - action: script.turn_on
+        target:
+          entity_id: script.nye_finale
+        data:
+          variables:
+            midnight: '{{ midnight }}'
+            is_restart: '{{ is_restart }}'
+
+  nye_wled_countdown:
+    alias: NYE WLED countdown
+    description: Runs once around the TV like a clock, with a beat every second.
+    mode: single
+    fields:
+      midnight:
+        description: Timestamp at which the strip is full.
+    sequence:
+      # HyperHDR streams the TV picture to the strip. 2 ignores that stream until
+      # it is set back to 0, which the finale and nye_stop do.
+      - action: select.select_option
+        target:
+          entity_id: select.wled_live_override_2
+        data:
+          option: '2'
+      # LED 50 is at the top in the middle. From there the strip runs clockwise.
+      - action: rest_command.nye_wled_start_led
+        continue_on_error: true
+        data:
+          led: 50
+      # Percent lights as much of the strip as its intensity says.
+      - action: number.set_value
+        target:
+          entity_id: number.wled_intensity_2
+        data:
+          value: >-
+            {{ [(30 - (midnight - now().timestamp())) / 30 * 100, 0] | max | round | int }}
+      - action: light.turn_on
+        target:
+          entity_id: light.wled_2
+        data:
+          brightness_pct: 100
+          effect: Percent
+      # Beats on whole seconds, in step with the countdown on the tablet.
+      - delay:
+          seconds: '{{ (midnight - now().timestamp()) % 1 }}'
+      - repeat:
+          while: '{{ now().timestamp() < midnight - 0.5 }}'
+          sequence:
+            - variables:
+                seconds_left: '{{ (midnight - now().timestamp()) | round | int }}'
+                # Red, orange and gold, ten seconds each.
+                color: >-
+                  {{ [255, 170, 40] if seconds_left <= 10
+                     else [255, 90, 20] if seconds_left <= 20
+                     else [255, 20, 20] }}
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: light.wled_2
+              data:
+                brightness_pct: 100
+                rgb_color: '{{ color }}'
+                transition: 0
+            - action: number.set_value
+              continue_on_error: true
+              target:
+                entity_id: number.wled_intensity_2
+              data:
+                value: '{{ [(31 - seconds_left) / 30 * 100, 0] | max | round | int }}'
+            # Fades after each beat.
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: light.wled_2
+              data:
+                brightness_pct: 20
+                transition: 0.5
+            - delay:
+                seconds: '{{ (midnight - now().timestamp()) % 1 }}'
+
+  nye_stop:
+    alias: NYE stop
+    description: Stops the show and the music, and restores the lights.
+    mode: single
+    variables:
+      is_rehearsal: "{{ is_state('script.nye_rehearsal', 'on') }}"
+    sequence:
+      - action: script.turn_off
+        target:
+          entity_id:
+            - script.nye_rehearsal
+            - script.nye_finale
+            - script.nye_sync
+            - script.nye_play_song
+            - script.nye_wled_countdown
+      - action: media_player.media_pause
+        continue_on_error: true
+        target:
+          entity_id: media_player.sonos_living_room
+      - action: media_player.volume_set
+        continue_on_error: true
+        target:
+          entity_id: media_player.sonos_living_room
+        data:
+          volume_level: 0.1
+      - action: scene.turn_on
+        continue_on_error: true
+        target:
+          entity_id:
+            - scene.nye_white_before
+            - scene.nye_color_before
+        data:
+          transition: 2
+      - action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: select.wled_live_override_2
+        data:
+          option: '0'
+      - action: rest_command.nye_wled_start_led
+        continue_on_error: true
+        data:
+          led: 0
+      - if: '{{ is_rehearsal }}'
+        then:
+          - action: esphome.ks_xiaomi_21051182g_close_url
+          - action: automation.trigger
+            target:
+              entity_id: automation.nye_tablet_back_to_sleep_mode
+
+  nye_rehearsal:
+    alias: NYE rehearsal
+    description: Plays the countdown on the tablet together with the real show.
+    mode: single
+    sequence:
+      - action: automation.trigger
+        target:
+          entity_id: automation.nye_tablet_awake
+      - action: esphome.ks_xiaomi_21051182g_open_url
+        data:
+          url: https://ha-dashboard.pages.dev/?party=23:59:30
+          hold_mode: true
+      # Gives the page time to load, so both count down together.
+      - delay: '00:00:02'
+      - action: script.nye_finale
+      # nye_sync stops the show and starts it again.
+      - delay: '00:00:01'
+      - wait_template: "{{ is_state('script.nye_finale', 'off') }}"
+        timeout: '00:10:00'
+      - action: esphome.ks_xiaomi_21051182g_close_url
+      - action: automation.trigger
+        target:
+          entity_id: automation.nye_tablet_back_to_sleep_mode
+
+automation:
+  # The clock reader on the homelab reads the clock in the TV picture and posts
+  # {"delay": seconds}. A webhook needs no access token.
+  - id: nye_2026_tv_delay
+    alias: NYE set TV delay
+    triggers:
+      - trigger: webhook
+        webhook_id: nye_tv_delay
+        allowed_methods: [POST]
+        local_only: true
+    conditions: >-
+      {{ trigger.json is mapping and is_number(trigger.json.get('delay'))
+         and 0 <= trigger.json.delay | float <= 180 }}
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.nye_tv_delay
+        data:
+          value: '{{ trigger.json.delay | float | round(1) }}'
+
+  - id: nye_2026_tablet_awake
+    alias: NYE tablet awake
+    triggers:
+      - trigger: time
+        at: '23:55:00'
+    conditions: "{{ now().date() | string == '2026-12-31' }}"
+    actions:
+      - action: scene.create
+        data:
+          scene_id: nye_tablet_before
+          snapshot_entities:
+            - switch.xiaomi_21051182g_screensaver
+            - switch.xiaomi_21051182g_keep_screen_on
+      - action: switch.turn_off
+        target:
+          entity_id:
+            - switch.xiaomi_21051182g_screensaver
+            - switch.xiaomi_21051182g_screensaver_active
+      - action: switch.turn_on
+        target:
+          entity_id: switch.xiaomi_21051182g_keep_screen_on
+
+  - id: nye_2026_finale
+    alias: NYE finale
+    triggers:
+      - trigger: time
+        at: '23:59:30'
+    conditions: "{{ now().date() | string == '2026-12-31' }}"
+    actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.nye_finale
+
+  - id: nye_2026_tablet_asleep
+    alias: NYE tablet back to sleep mode
+    triggers:
+      - trigger: time
+        at: '00:30:00'
+    conditions: "{{ now().date() | string == '2027-01-01' }}"
+    actions:
+      - action: scene.turn_on
+        target:
+          entity_id: scene.nye_tablet_before

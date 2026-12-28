@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 
 import { useWeather } from '@/api/weather/useWeather';
 import { useSunElevation } from '@/hooks/useSunElevation';
+import { getWeatherRemark } from '@/party/texts';
+import { usePartyPhase } from '@/party/usePartyPhase';
 import { ROUTES } from '@/routes/routes';
 import { getSkyPhase, getSkyTheme } from '@/utils/weather/sky';
 import {
@@ -13,6 +15,7 @@ import {
 const WeatherCard = () => {
   const { data, isPending, refetch } = useWeather();
   const sunElevation = useSunElevation();
+  const partyRemark = getWeatherRemark(usePartyPhase());
 
   if (!data) {
     return isPending ? (
@@ -60,6 +63,11 @@ const WeatherCard = () => {
       <span className="text-4xl leading-tight font-bold tracking-tight">
         {Math.round(current.temperature_2m)}°
       </span>
+      {partyRemark && (
+        <span className="max-w-48 text-lg leading-6 font-medium text-balance">
+          {partyRemark}
+        </span>
+      )}
     </Link>
   );
 };

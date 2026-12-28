@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 
+import { getNow } from '@/party/partyClock';
+import { getDateText } from '@/party/texts';
+import { usePartyPhase } from '@/party/usePartyPhase';
+
 const CurrentDate = () => {
-  const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const [currentDate, setCurrentDate] = useState<Date>(getNow);
+  const partyPhase = usePartyPhase();
 
   useEffect(() => {
     const intervalId = setInterval(() => {
-      setCurrentDate(new Date());
+      setCurrentDate(getNow());
     }, 60000); // Update every minute
 
     return () => {
@@ -21,7 +26,7 @@ const CurrentDate = () => {
 
   return (
     <span className="text-mist-muted text-2xl font-medium">
-      {formattedDate}
+      {getDateText(formattedDate, partyPhase)}
     </span>
   );
 };
