@@ -6,24 +6,26 @@ import { createFloorTexture } from '../utils/createFloorTexture';
 
 interface CarFloorProps {
   length: number;
+}
+
+interface ContactShadowProps {
+  length: number;
   width: number;
 }
 
 /** A pool of light on a worn, polished garage floor that mirrors the car. */
-export const CarFloor = ({ length, width }: CarFloorProps) => {
+export const CarFloor = ({ length }: CarFloorProps) => {
   const floorTexture = useMemo(createFloorTexture, []);
   const fadeTexture = useMemo(createFadeTexture, []);
-  const contactTexture = useMemo(createContactTexture, []);
   const grainTexture = useMemo(createGrainTexture, []);
 
   useEffect(
     () => () => {
       floorTexture.dispose();
       fadeTexture.dispose();
-      contactTexture.dispose();
       grainTexture.dispose();
     },
-    [contactTexture, fadeTexture, floorTexture, grainTexture]
+    [fadeTexture, floorTexture, grainTexture]
   );
 
   return (
@@ -46,19 +48,27 @@ export const CarFloor = ({ length, width }: CarFloorProps) => {
           distortionMap={grainTexture}
         />
       </mesh>
-      {/* The key light cannot darken the gap under the car, so this does. */}
-      <mesh position-z={0.004} renderOrder={1}>
-        <planeGeometry
-          args={[width * CONTACT_PADDING, length * CONTACT_PADDING]}
-        />
-        <meshBasicMaterial
-          transparent
-          depthWrite={false}
-          alphaMap={contactTexture}
-          color="#000000"
-        />
-      </mesh>
     </group>
+  );
+};
+
+/** The key light cannot darken the gap under the car, so this does. */
+export const ContactShadow = ({ length, width }: ContactShadowProps) => {
+  const texture = useMemo(createContactTexture, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  return (
+    <mesh rotation-x={-Math.PI / 2} position-y={0.004} renderOrder={1}>
+      <planeGeometry
+        args={[width * CONTACT_PADDING, length * CONTACT_PADDING]}
+      />
+      <meshBasicMaterial
+        transparent
+        depthWrite={false}
+        alphaMap={texture}
+        color="#000000"
+      />
+    </mesh>
   );
 };
 

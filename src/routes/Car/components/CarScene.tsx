@@ -119,7 +119,7 @@ const CarCameraControls = ({ view }: { view: CarView }) => {
   );
 };
 
-type CarView = 'overview' | 'chargePort';
+export type CarView = 'overview' | 'chargePort' | 'driving';
 type Vec3 = [number, number, number];
 
 const CAMERA_FOV = 30;
@@ -127,6 +127,7 @@ const TARGET: Vec3 = [0, 0.25, 0];
 const VIEW_POSITIONS: Record<CarView, Vec3> = {
   overview: [6.2, 3.3, 5.8],
   chargePort: [6.6, 2.5, -5.3],
+  driving: [8.3, 5.2, 6.1],
 };
 const INTRO_POSITION: Vec3 = [10, 5, 10];
 const FOCAL_OFFSET: Vec3 = [-1.1, -0.15, 0];

@@ -31,6 +31,8 @@ interface StyleCarModelOptions {
 export interface CarMaterials {
   /** The charge socket, with a logo that lights up. */
   chargeSocket: MeshPhysicalMaterial;
+  /** The head and tail lamps, which can light up. */
+  lamps: MeshPhysicalMaterial;
 }
 
 /**
@@ -75,6 +77,7 @@ const applyStyle = (
   }
 
   const chargeSocket = createChargeSocketMaterial(lights);
+  const lamps = createLampHousing(lights);
   const badge = new MeshStandardMaterial({ color: '#050506', roughness: 0.4 });
   const doorRegions: RegionMaterial[] = [
     { region: UV_REGIONS.ledStrip, material: createLedStrip() },
@@ -83,7 +86,7 @@ const applyStyle = (
     ...doorRegions,
     createLicensePlate(licensePlate, onUpdate),
     { region: UV_REGIONS.hoodBadge, material: badge },
-    { region: UV_REGIONS.lampHousing, material: createLampHousing(lights) },
+    { region: UV_REGIONS.lampHousing, material: lamps },
     { region: UV_REGIONS.chargeSocket, material: chargeSocket },
   ];
   const trunkRegions: RegionMaterial[] = [
@@ -122,7 +125,7 @@ const applyStyle = (
     }
   });
 
-  return { chargeSocket };
+  return { chargeSocket, lamps };
 };
 
 const isPhysicalMesh = (
@@ -173,6 +176,9 @@ const createLedStrip = () =>
 const createLampHousing = (lights: MeshPhysicalMaterial) => {
   const material = lights.clone();
   material.color = new Color('#6a6a6c');
+  material.emissiveMap = lights.map;
+  material.emissive = new Color('#ffffff');
+  material.emissiveIntensity = 0;
   return material;
 };
 

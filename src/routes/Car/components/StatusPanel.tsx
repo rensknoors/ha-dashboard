@@ -5,6 +5,7 @@ import {
   PiLockSimple,
   PiLockSimpleOpen,
   PiPlugFill,
+  PiSteeringWheelFill,
 } from 'react-icons/pi';
 
 import { Card } from '@/components/atoms/Card/Card';
@@ -99,6 +100,18 @@ const BatteryStatus = ({ status }: { status: CarStatus }) => {
           Ingestoken · laadt niet
         </div>
       ) : null}
+      {status.drivingSpeed === null ? null : (
+        <div className="flex items-center gap-1 text-sm font-semibold tabular-nums">
+          <PiSteeringWheelFill size={14} />
+          {`${formatDecimal(status.drivingSpeed, { decimals: 0 })} km/u`}
+          {/* The car only reports every few minutes. */}
+          {status.updatedAt ? (
+            <span className="text-mist-muted ml-auto text-xs">
+              om {formatClock(status.updatedAt)}
+            </span>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 };

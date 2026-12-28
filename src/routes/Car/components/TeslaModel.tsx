@@ -35,14 +35,17 @@ import {
   getTopAnchor,
 } from '../utils/modelBounds';
 import { styleCarModel } from '../utils/styleCarModel';
-import { CarFloor } from './CarFloor';
+import { CarFloor, ContactShadow } from './CarFloor';
 import { CarHotspot } from './CarHotspot';
 import { ChargePort } from './ChargePort';
+import { Road } from './Road';
 
 interface TeslaModelProps {
   parts: Record<AnimatedPart, PartState>;
   hotspots: Record<HotspotPart, CarHotspotState>;
   chargeState: ChargeState;
+  /** In km/h; null while the car is parked. */
+  drivingSpeed: number | null;
   /** Called once the car is on the screen. */
   onReady: () => void;
 }
@@ -51,12 +54,15 @@ export const TeslaModel = ({
   parts,
   hotspots,
   chargeState,
+  drivingSpeed,
   onReady,
 }: TeslaModelProps) => {
   const { scene, animations } = useGLTF(CAR_MODEL_URL);
   const invalidate = useThree((state) => state.invalidate);
 
-  const { materials, chargePort, ...transform } = useMemo(() => {
+  const isDriving = drivingSpeed !== null;
+
+  const { materials, chargePort, wheels, ...transform } = useMemo(() => {
     REMOVED_NODES.forEach((name) =>
       scene.getObjectByName(name)?.removeFromParent()
     );
@@ -80,6 +86,8 @@ export const TeslaModel = ({
       orientation,
       ...modelTransform,
       materials,
+      // These hang straight in the axles; the nodes above them are tilted.
+      wheels: wheels.flatMap((wheel) => wheel.children),
       chargePort: hinge && {
         hinge,
         position: hinge.center
@@ -106,6 +114,14 @@ export const TeslaModel = ({
     };
   }, [invalidate, mixer]);
 
+  const lamps = materials?.lamps;
+  useEffect(() => {
+    if (lamps) {
+      lamps.emissiveIntensity = isDriving ? LAMP_INTENSITY : 0;
+      invalidate();
+    }
+  }, [invalidate, isDriving, lamps]);
+
   const isDrawn = useRef(false);
   useFrame(() => {
     if (!isDrawn.current) {
@@ -131,7 +147,7 @@ export const TeslaModel = ({
         <group quaternion={transform.orientation}>
           <primitive object={scene}>
             {HOTSPOT_PARTS.map((part) =>
-              anchors[part] ? (
+              anchors[part] && !isDriving ? (
                 <CarHotspot
                   key={part}
                   part={part}
@@ -159,7 +175,12 @@ export const TeslaModel = ({
           chargeState={chargeState}
         />
       ) : null}
-      <CarFloor length={transform.length} width={transform.width} />
+      <ContactShadow length={transform.length} width={transform.width} />
+      {isDriving ? (
+        <Road speed={drivingSpeed} wheels={wheels} />
+      ) : (
+        <CarFloor length={transform.length} />
+      )}
     </>
   );
 };
@@ -218,6 +239,7 @@ const getHotspotAnchors = (
 };
 
 const CAR_LENGTH = 4.72;
+const LAMP_INTENSITY = 1.6;
 const MAX_FRAME_DELTA = 1 / 30;
 const ANIMATED_PARTS = Object.keys(PART_NODES) as AnimatedPart[];
 const HOTSPOT_PARTS: HotspotPart[] = ['frunk', 'trunk', 'chargePort'];

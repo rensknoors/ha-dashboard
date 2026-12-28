@@ -2,13 +2,14 @@ import { clsx } from 'clsx';
 import { Suspense, useCallback, useState } from 'react';
 
 import { CarLocation } from './components/CarLocation';
-import { CarScene } from './components/CarScene';
+import { CarScene, CarView } from './components/CarScene';
 import { ChargePlanDetails } from './components/ChargePlanDetails';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { QuickControls } from './components/QuickControls';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StatusPanel } from './components/StatusPanel';
 import { TeslaModel } from './components/TeslaModel';
+import { CarStatus } from './types';
 import { useCarState } from './useCarState';
 
 type Confirmation = 'unlock' | 'openFrunk';
@@ -31,7 +32,13 @@ const Car = ({ isActive }: CarProps) => {
     <div className="relative h-full w-full">
       <div className="fixed inset-0 bg-[#161718]">
         {/* A faint beam of light that falls on the car from the upper left. */}
-        <div className="absolute inset-0 bg-[conic-gradient(from_136deg_at_28%_-85%,transparent,rgb(226_232_255/6.5%)_14deg,rgb(226_232_255/6%)_21deg,transparent_45deg)] mask-linear-[to_bottom,black_25%,transparent_60%]" />
+        <div
+          className={clsx(
+            'absolute inset-0 transition-opacity duration-1000',
+            status.drivingSpeed === null ? 'opacity-100' : 'opacity-0',
+            'bg-[conic-gradient(from_136deg_at_28%_-85%,transparent,rgb(226_232_255/6.5%)_14deg,rgb(226_232_255/6%)_21deg,transparent_45deg)] mask-linear-[to_bottom,black_25%,transparent_60%]'
+          )}
+        />
         <div
           className={clsx(
             'absolute inset-0 transition-opacity duration-300',
@@ -41,9 +48,7 @@ const Car = ({ isActive }: CarProps) => {
           <SceneErrorBoundary>
             <CarScene
               isActive={isActive || !isModelReady}
-              view={
-                status.chargeState === 'unplugged' ? 'overview' : 'chargePort'
-              }
+              view={getView(status)}
             >
               <Suspense fallback={null}>
                 <TeslaModel
@@ -56,6 +61,7 @@ const Car = ({ isActive }: CarProps) => {
                     },
                   }}
                   chargeState={status.chargeState}
+                  drivingSpeed={status.drivingSpeed}
                   onReady={handleReady}
                 />
               </Suspense>
@@ -106,6 +112,13 @@ const Car = ({ isActive }: CarProps) => {
       />
     </div>
   );
+};
+
+const getView = ({ drivingSpeed, chargeState }: CarStatus): CarView => {
+  if (drivingSpeed !== null) {
+    return 'driving';
+  }
+  return chargeState === 'unplugged' ? 'overview' : 'chargePort';
 };
 
 export { Car };

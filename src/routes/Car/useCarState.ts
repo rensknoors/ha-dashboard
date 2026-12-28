@@ -6,6 +6,10 @@ import { parseNumber } from '@/utils/parseNumber';
 import { CarConnection, CarState, CarToggle, PartState } from './types';
 import { useOptimisticState } from './useOptimisticState';
 import { getChargeState } from './utils/getChargeState';
+import { getDrivingSpeed } from './utils/getDrivingSpeed';
+
+// Disabled by default in Home Assistant.
+const OPTIONAL = { returnNullIfNotFound: true } as const;
 
 const UNAVAILABLE_STATES = new Set(['unavailable', 'unknown']);
 
@@ -57,6 +61,10 @@ export const useCarState = (): CarState => {
   const outsideTemperature = useEntity(
     'sensor.tesla_model_3_outside_temperature'
   );
+
+  const gear = useEntity('sensor.tesla_model_3_shift_state', OPTIONAL);
+  const speed = useEntity('sensor.tesla_model_3_speed', OPTIONAL);
+  const location = useEntity('device_tracker.tesla_model_3_location');
 
   const frontLeftDoor = useEntity(
     'binary_sensor.tesla_model_3_front_driver_door'
@@ -115,6 +123,10 @@ export const useCarState = (): CarState => {
     cable: chargeCable.state,
   });
   const isCharging = chargeState === 'charging';
+  const drivingSpeed = getDrivingSpeed({
+    gear: gear?.state,
+    speed: speed?.state,
+  });
 
   const status = useMemo(
     () => ({
@@ -126,14 +138,18 @@ export const useCarState = (): CarState => {
       fullyChargedAt: isCharging ? parseTimestamp(timeToFull.state) : null,
       insideTemperature: parseNumber(insideTemperature.state),
       outsideTemperature: parseNumber(outsideTemperature.state),
+      drivingSpeed,
+      updatedAt: parseTimestamp(location.last_updated),
     }),
     [
       batteryLevel.state,
       chargeState,
       chargerPower.state,
       connection.state,
+      drivingSpeed,
       insideTemperature.state,
       isCharging,
+      location.last_updated,
       outsideTemperature.state,
       range.state,
       timeToFull.state,
