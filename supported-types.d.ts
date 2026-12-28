@@ -3635,6 +3635,7 @@ declare module "@hakit/core" {
       | "input_boolean.cheapest_hour"
       | "input_boolean.tesla_automatisch_laden"
       | "input_select.airco_energie_modus"
+      | "input_number.nye_tv_delay"
       | "input_number.garage_door_current_orientation"
       | "input_number.garage_door_last_orientation"
       | "input_number.cheapest_hour_average_price"

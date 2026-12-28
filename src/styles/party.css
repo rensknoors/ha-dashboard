@@ -1,0 +1,95 @@
+/* New Year's Eve: the dashboard gets drunker as the evening goes on. */
+[data-drunk='1'] {
+  --tilt: 0.35deg;
+}
+[data-drunk='2'] {
+  --tilt: 0.8deg;
+}
+[data-drunk='3'] {
+  --tilt: 1.6deg;
+}
+[data-drunk='4'] {
+  --tilt: 2.5deg;
+}
+[data-drunk='5'] {
+  --tilt: 3.6deg;
+}
+
+/* `rotate` is separate from `transform`, so press effects keep working. */
+[data-drunk] .bento-card,
+[data-drunk] .bento-panel {
+  rotate: calc(var(--tilt) * var(--lean, 1));
+}
+[data-drunk] :is(.bento-card, .bento-panel):nth-child(even) {
+  --lean: -0.8;
+}
+[data-drunk] :is(.bento-card, .bento-panel):nth-child(3n) {
+  --lean: -1.1;
+}
+[data-drunk] :is(.bento-card, .bento-panel) :is(.bento-card, .bento-panel) {
+  rotate: none;
+  animation: none;
+}
+
+[data-drunk] .party-clock {
+  display: inline-block;
+  rotate: calc(var(--tilt) * -1.5);
+}
+
+/* Seeing double. */
+[data-drunk='4'] .party-clock {
+  text-shadow: 0.06em 0.03em 0 rgb(255 255 255 / 22%);
+}
+[data-drunk='5'] .party-clock {
+  text-shadow:
+    0.09em 0.04em 0 rgb(255 255 255 / 28%),
+    -0.07em -0.02em 0 rgb(255 255 255 / 14%);
+}
+
+.party-pop {
+  animation: party-pop 450ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.party-scanline {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: var(--color-tariff-high);
+  transform-origin: left;
+  animation: party-scan 2.5s ease-in-out;
+}
+
+@keyframes party-sway {
+  from {
+    rotate: calc(var(--tilt) * var(--lean, 1));
+  }
+  to {
+    rotate: calc(var(--tilt) * var(--lean, 1) * -0.4);
+  }
+}
+
+@keyframes party-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes party-scan {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-drunk='4'], [data-drunk='5']) :is(.bento-card, .bento-panel) {
+    animation: party-sway 5s ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-pop,
+  .party-scanline {
+    animation: none;
+  }
+}

@@ -5,6 +5,7 @@
 @import 'tailwindcss';
 @config '../tailwind.config.js';
 @import './styles/modal.css';
+@import './styles/party.css';
 
 @theme {
   --font-family-sans:
