@@ -100,7 +100,7 @@ const VIEW_POSITIONS: Record<CarView, Vec3> = {
   chargePort: [6.6, 2.5, -5.3],
 };
 const INTRO_POSITION: Vec3 = [10, 5, 10];
-const FOCAL_OFFSET: Vec3 = [-1.1, 0.2, 0];
+const FOCAL_OFFSET: Vec3 = [-1.1, -0.15, 0];
 const MIN_POLAR_ANGLE = Math.PI * 0.32;
 const MAX_POLAR_ANGLE = Math.PI * 0.46;
 const IDLE_RESET_MS = 20_000;
