@@ -9,7 +9,7 @@ import { usePartyPhase } from './usePartyPhase';
 /** How full the screen is with champagne, in percent, per level of drunkenness. */
 const FILL_BY_LEVEL = [0, 14, 32, 52, 72, 92] as const;
 /** After midnight there is room above the champagne for the fireworks. */
-const FILL_AFTER_MIDNIGHT = 45;
+const FILL_AT_FIREWORKS = 45;
 const LAST_SIP = 7;
 
 const BUBBLE_COUNT = 26;
@@ -22,14 +22,10 @@ const BUBBLES = Array.from({ length: BUBBLE_COUNT }, (_, index) => ({
   '--delay': `${-((index * 3.7) % 11)}s`,
 })) as CSSProperties[];
 
-const isAfterMidnight = ({ kind }: PartyPhase) =>
-  kind === 'fireworks' || kind === 'afterparty';
-
-const getFill = (phase: PartyPhase) => {
-  if (phase.kind === 'hangover') return LAST_SIP;
-  return isAfterMidnight(phase)
-    ? FILL_AFTER_MIDNIGHT
-    : FILL_BY_LEVEL[phase.level];
+const getFill = ({ kind, level }: PartyPhase) => {
+  if (kind === 'fireworks') return FILL_AT_FIREWORKS;
+  if (kind === 'afterparty') return LAST_SIP;
+  return FILL_BY_LEVEL[level];
 };
 
 /** The tablet is a glass that fills up towards midnight, behind everything else. */
@@ -47,8 +43,10 @@ export const PartyBackdrop = () => {
       className="party-backdrop"
       style={{ '--fill': `${fill}%` } as CSSProperties}
     >
-      {isAfterMidnight(phase) && <LateFireworks />}
-      {phase.level >= 3 && (
+      {(phase.kind === 'fireworks' || phase.kind === 'afterparty') && (
+        <LateFireworks />
+      )}
+      {phase.level >= 3 && phase.kind !== 'afterparty' && (
         <div className="party-disco">
           <span />
           <span />
@@ -60,10 +58,9 @@ export const PartyBackdrop = () => {
         <span className="party-wave party-wave-back" />
         <span className="party-wave" />
         <div className="party-liquid">
-          {phase.kind !== 'hangover' &&
-            BUBBLES.map((style, index) => (
-              <span key={index} className="party-bubble" style={style} />
-            ))}
+          {BUBBLES.map((style, index) => (
+            <span key={index} className="party-bubble" style={style} />
+          ))}
         </div>
       </div>
     </div>

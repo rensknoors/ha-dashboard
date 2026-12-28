@@ -486,7 +486,7 @@ automation:
     alias: NYE tablet back to sleep mode
     triggers:
       - trigger: time
-        at: '00:10:00'
+        at: '00:30:00'
     conditions: "{{ now().date() | string == '2027-01-01' }}"
     actions:
       - action: scene.turn_on

@@ -11,9 +11,9 @@ describe('getPartyPhase', () => {
     ['2026-12-31T23:59:00', 'countdown', 5],
     ['2026-12-31T23:59:59.999', 'countdown', 5],
     ['2027-01-01T00:00:00', 'fireworks', 5],
-    ['2027-01-01T00:05:00', 'afterparty', 5],
-    ['2027-01-01T04:00:00', 'hangover', 0],
-    ['2027-01-01T12:00:00', 'sober', 0],
+    ['2027-01-01T00:29:59', 'fireworks', 5],
+    ['2027-01-01T00:30:00', 'afterparty', 5],
+    ['2027-01-01T04:00:00', 'sober', 0],
     ['2027-12-31T23:59:30', 'sober', 0],
   ])('at %s the dashboard is %s (level %i)', (time, kind, level) => {
     expect(getPartyPhase(new Date(time))).toEqual({ kind, level });

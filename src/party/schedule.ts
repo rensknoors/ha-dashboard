@@ -1,6 +1,5 @@
 export type PartyPhase = {
-  kind:
-    'sober' | 'drunk' | 'countdown' | 'fireworks' | 'afterparty' | 'hangover';
+  kind: 'sober' | 'drunk' | 'countdown' | 'fireworks' | 'afterparty';
   /** How drunk the dashboard is, from 0 (sober) to 5 (wasted). */
   level: 0 | 1 | 2 | 3 | 4 | 5;
 };
@@ -37,14 +36,10 @@ const SCHEDULE: { from: Date; phase: PartyPhase }[] = [
   },
   { from: MIDNIGHT, phase: { kind: 'fireworks', level: 5 } },
   {
-    from: new Date('2027-01-01T00:05:00'),
+    from: new Date('2027-01-01T00:30:00'),
     phase: { kind: 'afterparty', level: 5 },
   },
-  {
-    from: new Date('2027-01-01T04:00:00'),
-    phase: { kind: 'hangover', level: 0 },
-  },
-  { from: new Date('2027-01-01T12:00:00'), phase: SOBER },
+  { from: new Date('2027-01-01T04:00:00'), phase: SOBER },
 ];
 
 /** Returns the same object for the whole phase, so it is safe as a snapshot. */

@@ -114,7 +114,7 @@
 .party-eye::after {
   position: absolute;
   inset: 0 0 auto;
-  height: var(--lid, 62%);
+  height: var(--lid);
   content: '';
   background: #e2a27c;
 }
@@ -210,9 +210,9 @@
   left: 35vw;
 }
 
-/* The morning after. */
-[data-party='hangover'] {
-  filter: grayscale(0.8) brightness(0.6);
+/* Late at night the fireworks shine through the cards. */
+[data-party='afterparty'] :is(.bento-card, .bento-panel) {
+  opacity: 0.72;
 }
 
 .party-pop {
