@@ -5,6 +5,7 @@ import { BsLightningChargeFill } from 'react-icons/bs';
 import { formatClock, formatClockOrWeekday } from '@/utils/formatClock';
 import { formatCurrency } from '@/utils/formatCurrency';
 
+import { describeSession } from '../describeSession';
 import { ChargeCostEstimate } from '../estimateChargeCost';
 import { ChargePlan } from '../useChargePlan';
 import { ChargeCostDialog } from './ChargeCostDialog';
@@ -64,25 +65,6 @@ const getIndicator = ({ isHome, isPluggedIn }: ChargePlan) => {
     return 'kabel los';
   }
   return undefined;
-};
-
-/** "di 03:45 – 05:15 · 76% → 100%" for the popup's subtitle. */
-const describeSession = ({
-  window,
-  isActive,
-  plannedBatteryLevel,
-  targetLevel,
-}: ChargePlan) => {
-  const when = window
-    ? isActive
-      ? `Nu tot ${formatClock(window.endsAt)}`
-      : `${formatClockOrWeekday(window.startsAt)} – ${formatClock(window.endsAt)}`
-    : null;
-  const levels =
-    plannedBatteryLevel === null || targetLevel === null
-      ? null
-      : `${Math.round(plannedBatteryLevel)}% → ${Math.round(targetLevel)}%`;
-  return [when, levels].filter(Boolean).join(' · ');
 };
 
 export const CarChargeCard = ({ plan, estimate }: CarChargeCardProps) => {

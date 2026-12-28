@@ -1,7 +1,9 @@
 import { clsx } from 'clsx';
 import { Suspense, useCallback, useState } from 'react';
 
+import { CarLocation } from './components/CarLocation';
 import { CarScene } from './components/CarScene';
+import { ChargePlanDetails } from './components/ChargePlanDetails';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { QuickControls } from './components/QuickControls';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
@@ -32,7 +34,7 @@ const Car = ({ isActive }: CarProps) => {
         <div className="absolute inset-0 bg-[conic-gradient(from_136deg_at_28%_-85%,transparent,rgb(226_232_255/6.5%)_14deg,rgb(226_232_255/6%)_21deg,transparent_45deg)] mask-linear-[to_bottom,black_25%,transparent_60%]" />
         <div
           className={clsx(
-            'absolute inset-0 transition-opacity duration-1000',
+            'absolute inset-0 transition-opacity duration-300',
             isModelReady ? 'opacity-100' : 'opacity-0'
           )}
         >
@@ -66,7 +68,10 @@ const Car = ({ isActive }: CarProps) => {
 
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-6">
         <div className="pointer-events-auto self-start">
-          <StatusPanel status={status} isLocked={lock.isActive} />
+          <StatusPanel status={status} isLocked={lock.isActive}>
+            <CarLocation />
+            <ChargePlanDetails isActive={isActive} />
+          </StatusPanel>
         </div>
         <div className="pointer-events-auto self-center">
           <QuickControls
