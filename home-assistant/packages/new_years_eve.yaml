@@ -5,12 +5,16 @@
 # key, if there is one):
 #   homeassistant:
 #     packages: !include_dir_named packages
+#     media_dirs:
+#       local: /media
+#       nye: /config/media/nye
 # then check the configuration and restart Home Assistant. File names in that
 # folder must be unique and may not contain hyphens.
 #
 # Song: put an mp3 of ABBA - Happy New Year, cut to start at the chorus (0:43), in
-# Home Assistant's media folder as nye_happy_new_year.mp3. Without it the show
-# falls back to Spotify, but only after more than half a minute of silence.
+# /config/media/nye as nye_happy_new_year.mp3. In Docker, /media can disappear with
+# an update, but /config stays. Create the folder before the restart. Without the
+# file the show falls back to Spotify, after more than half a minute of silence.
 #
 # Rehearse: run script.nye_rehearsal. It opens the dashboard on the tablet half a
 # minute before a pretend midnight and starts the show along with it.
@@ -218,7 +222,7 @@ script:
         target:
           entity_id: media_player.sonos_living_room
         data:
-          media_content_id: media-source://media_source/local/nye_happy_new_year.mp3
+          media_content_id: media-source://media_source/nye/nye_happy_new_year.mp3
           media_content_type: music
       # The TV sound has stopped by now, so this does not make the TV louder.
       - action: media_player.volume_set
