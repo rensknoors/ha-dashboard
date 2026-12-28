@@ -10,7 +10,7 @@ export const SceneLighting = () => (
       shadow-mapSize={[1024, 1024]}
       shadow-radius={5}
       shadow-bias={-0.0004}
-      shadow-normalBias={0.03}
+      shadow-normalBias={0.08}
       shadow-camera-left={-4}
       shadow-camera-right={4}
       shadow-camera-top={4}
@@ -28,25 +28,25 @@ export const SceneLighting = () => (
         rotation-x={Math.PI / 2}
         scale={[4, 10, 1]}
       />
-      {/* Long strips: the highlight that runs along each flank. */}
+      {/* Long strips: the soft highlight on each shoulder. */}
       <Lightformer
         form="rect"
-        intensity={3.5}
-        position={[7, 2.4, 0]}
+        intensity={5.5}
+        position={[7, 3.4, 0]}
         rotation-y={-Math.PI / 2}
-        scale={[14, 1.4, 1]}
+        scale={[24, 1, 1]}
       />
       <Lightformer
         form="rect"
-        intensity={3.5}
-        position={[-7, 2.4, 0]}
+        intensity={5.5}
+        position={[-7, 3.4, 0]}
         rotation-y={Math.PI / 2}
-        scale={[14, 1.4, 1]}
+        scale={[24, 1, 1]}
       />
       {/* Front fill and rear rim. */}
       <Lightformer
         form="rect"
-        intensity={2}
+        intensity={0.25}
         position={[0, 2.2, 8]}
         rotation-y={Math.PI}
         scale={[7, 1.6, 1]}

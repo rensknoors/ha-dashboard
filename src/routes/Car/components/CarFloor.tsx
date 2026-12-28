@@ -1,6 +1,6 @@
 import { MeshReflectorMaterial } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
-import { CanvasTexture, DataTexture, LinearFilter } from 'three';
+import { CanvasTexture, DataTexture, LinearFilter, Material } from 'three';
 
 import { createFloorTexture } from '../utils/createFloorTexture';
 
@@ -31,6 +31,7 @@ export const CarFloor = ({ length, width }: CarFloorProps) => {
       <mesh receiveShadow>
         <circleGeometry args={[length * FLOOR_RADIUS, 64]} />
         <MeshReflectorMaterial
+          ref={favorHighlights}
           transparent
           dithering
           depthWrite={false}
@@ -40,7 +41,7 @@ export const CarFloor = ({ length, width }: CarFloorProps) => {
           roughness={0.8}
           resolution={1024}
           mirror={0.6}
-          mixStrength={1.9}
+          mixStrength={2.6}
           distortion={0.014}
           distortionMap={grainTexture}
         />
@@ -59,6 +60,21 @@ export const CarFloor = ({ length, width }: CarFloorProps) => {
       </mesh>
     </group>
   );
+};
+
+// A worn floor mirrors bright highlights, but hardly the rest of the car.
+const favorHighlights = (material: Material | null) => {
+  if (!material) {
+    return;
+  }
+  const compile = material.onBeforeCompile.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'newMerge.rgb * mixStrength',
+      'pow(max(newMerge.rgb, 0.0), vec3(2.0)) * mixStrength'
+    );
+  };
 };
 
 // Alpha maps read the green channel, so these are drawn in white on black.

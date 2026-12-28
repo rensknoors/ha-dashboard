@@ -10,6 +10,7 @@ import {
   OneMinusSrcAlphaFactor,
 } from 'three';
 
+import { addFloorBounce } from './addFloorBounce';
 import {
   RegionMaterial,
   UvRegion,
@@ -18,7 +19,7 @@ import {
 import { blackenInterior } from './blackenInterior';
 import { createLicensePlateTexture } from './createLicensePlateTexture';
 import { createLogoMask } from './createLogoMask';
-import { dullWheelCaps } from './dullWheelCaps';
+import { styleWheels } from './styleWheels';
 
 interface StyleCarModelOptions {
   licensePlate: string;
@@ -74,9 +75,14 @@ const applyStyle = (
 
   const chargeSocket = createChargeSocketMaterial(lights);
   const badge = new MeshStandardMaterial({ color: '#050506', roughness: 0.4 });
+  const doorRegions: RegionMaterial[] = [
+    { region: UV_REGIONS.ledStrip, material: createLedStrip() },
+  ];
   const lightRegions: RegionMaterial[] = [
+    ...doorRegions,
     createLicensePlate(licensePlate, onUpdate),
     { region: UV_REGIONS.hoodBadge, material: badge },
+    { region: UV_REGIONS.lampHousing, material: createLampHousing(lights) },
     { region: UV_REGIONS.chargeSocket, material: chargeSocket },
   ];
   const trunkRegions: RegionMaterial[] = [
@@ -86,14 +92,25 @@ const applyStyle = (
   const glassRegions: RegionMaterial[] = [
     { region: UV_REGIONS.lampCovers, material: createLampCover(glass) },
   ];
+  const bodyGlassRegions: RegionMaterial[] = [
+    { region: UV_REGIONS.roof, material: createRoofGlass(glass) },
+    ...glassRegions,
+  ];
 
   meshes.forEach((mesh) => {
     if (mesh.material === glass) {
-      assignUvRegionMaterials(mesh, glassRegions);
-    } else if (mesh.material === lights && !mesh.name.includes(DOOR_MESH)) {
       assignUvRegionMaterials(
         mesh,
-        mesh.name.startsWith(TRUNK_MESH) ? trunkRegions : lightRegions
+        mesh.name.startsWith(BODY_MESH) ? bodyGlassRegions : glassRegions
+      );
+    } else if (mesh.material === lights) {
+      assignUvRegionMaterials(
+        mesh,
+        mesh.name.includes(DOOR_MESH)
+          ? doorRegions
+          : mesh.name.startsWith(TRUNK_MESH)
+            ? trunkRegions
+            : lightRegions
       );
     }
   });
@@ -137,9 +154,32 @@ const createChargeSocketMaterial = (lights: MeshPhysicalMaterial) => {
   return material;
 };
 
+// The strip over the dash and doors, in the color it is set to in our car.
+const createLedStrip = () =>
+  new MeshStandardMaterial({
+    color: '#000000',
+    emissive: '#0044ff',
+    emissiveIntensity: 0.9,
+  });
+
+// Smoked, so only the light signature stands out.
+const createLampHousing = (lights: MeshPhysicalMaterial) => {
+  const material = lights.clone();
+  material.color = new Color('#6a6a6c');
+  return material;
+};
+
+const createRoofGlass = (glass: MeshPhysicalMaterial) => {
+  const material = glass.clone();
+  material.opacity = 0.93;
+  material.emissive = new Color('#2e3337');
+  return material;
+};
+
 const createLampCover = (glass: MeshPhysicalMaterial) => {
   const material = glass.clone();
   material.opacity = 0.12;
+  material.specularIntensity = 0.15;
   return material;
 };
 
@@ -158,6 +198,7 @@ const MATERIALS = {
   interior: 'TM3H_Interior',
 };
 
+const BODY_MESH = 'TM3H';
 const TRUNK_MESH = 'TRUNK';
 // Door handles share the part of the atlas that holds the lamps.
 const DOOR_MESH = 'DOOR';
@@ -167,14 +208,16 @@ const MATERIAL_STYLES: Record<
   (material: MeshPhysicalMaterial) => void
 > = {
   [MATERIALS.body]: (material) => {
-    material.color = new Color('#d6d7d2');
+    material.color = new Color('#dadbd5');
     material.metalness = 0;
     material.metalnessMap = null;
     material.clearcoat = 1;
-    material.clearcoatRoughness = 0.1;
+    // Sharper reflections show how few faces the model has.
+    material.clearcoatRoughness = 0.32;
     material.specularIntensity = 0.3;
     // White paint gets the clearcoat, the black trim in the same map does not.
     material.clearcoatMap = material.map;
+    addFloorBounce(material);
   },
   [MATERIALS.glass]: (material) => {
     material.color = new Color('#050608');
@@ -193,15 +236,16 @@ const MATERIAL_STYLES: Record<
     material.specularColorMap = null;
     keepReflections(material);
   },
-  [MATERIALS.wheels]: (material) => {
-    // The texture is near black, which would swallow the spokes and tyres.
-    material.color = new Color(3.9, 3.95, 3.8);
-    dullWheelCaps(material);
+  [MATERIALS.wheels]: styleWheels,
+  [MATERIALS.lights]: (material) => {
+    // Also the door handles, which are not that glossy.
+    material.roughness = 0.6;
+    material.roughnessMap = null;
   },
   [MATERIALS.interior]: (material) => {
     material.metalness = 0;
     material.metalnessMap = null;
-    material.roughness = 0.75;
+    material.roughness = 0.9;
     material.roughnessMap = null;
     blackenInterior(material);
   },
@@ -211,6 +255,9 @@ const UV_REGIONS = {
   licensePlate: { minU: 0.57, maxU: 0.99, minV: 0.26, maxV: 0.375 },
   hoodBadge: { minU: 0.68, maxU: 0.86, minV: 0, maxV: 0.195 },
   trunkLettering: { minU: 0.955, maxU: 0.975, minV: 0, maxV: 0.1 },
+  ledStrip: { minU: 0.92, maxU: 0.95, minV: 0, maxV: 0.11 },
+  lampHousing: { minU: 0.325, maxU: 0.68, minV: 0, maxV: 0.205 },
   chargeSocket: { minU: 0.1, maxU: 1, minV: 0.4, maxV: 1 },
+  roof: { minU: 0.31, maxU: 0.835, minV: 0.03, maxV: 0.46 },
   lampCovers: { minU: 0, maxU: 1, minV: 0.8, maxV: 1 },
 } satisfies Record<string, UvRegion>;
