@@ -16,9 +16,15 @@ import { CarConnection, CarStatus } from '../types';
 interface StatusPanelProps {
   status: CarStatus;
   isLocked: boolean;
+  /** Extra rows below the car's own status. */
+  children?: ReactNode;
 }
 
-export const StatusPanel = ({ status, isLocked }: StatusPanelProps) => (
+export const StatusPanel = ({
+  status,
+  isLocked,
+  children,
+}: StatusPanelProps) => (
   <Card className="bg-surface/70 flex w-70 flex-col gap-5 backdrop-blur-md">
     <div className="flex items-center justify-between">
       <h1 className="text-xl font-semibold tracking-tight">Model 3</h1>
@@ -50,6 +56,8 @@ export const StatusPanel = ({ status, isLocked }: StatusPanelProps) => (
         value={formatTemperature(status.outsideTemperature)}
       />
     </div>
+
+    {children}
   </Card>
 );
 
@@ -95,7 +103,7 @@ const BatteryStatus = ({ status }: { status: CarStatus }) => {
   );
 };
 
-const Stat = ({ label, value }: { label: string; value: ReactNode }) => (
+export const Stat = ({ label, value }: { label: string; value: ReactNode }) => (
   <div className="flex flex-col gap-1">
     <span className="text-mist-muted text-[11px] font-semibold tracking-[0.12em] uppercase">
       {label}

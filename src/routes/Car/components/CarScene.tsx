@@ -1,34 +1,63 @@
 import { CameraControls, CameraControlsImpl } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
-import { ReactNode, useCallback, useEffect, useRef } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { NeutralToneMapping } from 'three';
 
 import { usePageVisible } from '../usePageVisible';
 import { SceneLighting } from './SceneLighting';
 
 interface CarSceneProps {
+  /** Whether to draw at all. */
+  isActive: boolean;
   /** Where the camera rests when nobody is turning the car. */
   view: CarView;
   children: ReactNode;
 }
 
-export const CarScene = ({ view, children }: CarSceneProps) => {
+export const CarScene = ({ isActive, view, children }: CarSceneProps) => {
   const isPageVisible = usePageVisible();
+  const [generation, setGeneration] = useState(0);
+  const rebuild = useCallback(() => setGeneration((count) => count + 1), []);
 
   return (
     <Canvas
+      key={generation}
       dpr={[1, 1.5]}
-      frameloop={isPageVisible ? 'demand' : 'never'}
+      frameloop={isPageVisible && isActive ? 'demand' : 'never'}
       shadows="percentage"
       gl={{ antialias: true, toneMapping: NeutralToneMapping }}
       camera={{ fov: CAMERA_FOV, position: INTRO_POSITION }}
     >
+      <ContextLossGuard onLost={rebuild} />
       <SceneLighting />
-      {children}
+      <WhenConnected>{children}</WhenConnected>
       <CarCameraControls view={view} />
     </Canvas>
   );
 };
+
+/**
+ * A tablet may take back the memory of a scene that stays around. The studio
+ * reflections are drawn only once, so then the scene has to start over.
+ */
+const ContextLossGuard = ({ onLost }: { onLost: () => void }) => {
+  const canvas = useThree((state) => state.gl.domElement);
+
+  useEffect(() => {
+    canvas.addEventListener('webglcontextlost', onLost);
+    return () => canvas.removeEventListener('webglcontextlost', onLost);
+  }, [canvas, onLost]);
+
+  return null;
+};
+
+/**
+ * The labels attach to the element that the scene listens on, which is only
+ * known just after the first render. Attaching earlier makes them move, and
+ * then one can get lost.
+ */
+const WhenConnected = ({ children }: { children: ReactNode }) =>
+  useThree((state) => Boolean(state.events.connected)) ? children : null;
 
 const CarCameraControls = ({ view }: { view: CarView }) => {
   const controlsRef = useRef<CameraControlsImpl>(null);
