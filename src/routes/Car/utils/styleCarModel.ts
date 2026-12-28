@@ -18,6 +18,7 @@ import {
 import { blackenInterior } from './blackenInterior';
 import { createLicensePlateTexture } from './createLicensePlateTexture';
 import { createLogoMask } from './createLogoMask';
+import { repairCreases } from './repairCreases';
 import { shadePaint } from './shadePaint';
 import { styleWheels } from './styleWheels';
 
@@ -103,6 +104,12 @@ const applyStyle = (
         mesh,
         mesh.name.startsWith(BODY_MESH) ? bodyGlassRegions : glassRegions
       );
+    } else if (
+      mesh.material.name === MATERIALS.body &&
+      (mesh.name.startsWith(BODY_MESH) || mesh.name.startsWith(TRUNK_MESH))
+    ) {
+      // Not the doors: their shading is fine, and this leaves a mark on them.
+      mesh.geometry = repairCreases(mesh.geometry);
     } else if (mesh.material === lights) {
       assignUvRegionMaterials(
         mesh,
