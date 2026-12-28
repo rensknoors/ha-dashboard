@@ -1,15 +1,10 @@
 import { useHass } from '@hakit/core';
-import { MouseEvent, Suspense, lazy, useEffect, useState } from 'react';
+import { MouseEvent, useEffect, useState } from 'react';
 
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
-import { SceneErrorBoundary } from '@/routes/Car/components/SceneErrorBoundary';
-
+import { FireworksShow, loadFireworks } from './FireworksShow';
 import { syncWithTv } from './partyClock';
 import { MIDNIGHT, PartyPhase } from './schedule';
 import { usePartyPhase, useSecondsToMidnight } from './usePartyPhase';
-
-const loadFireworks = () => import('./Fireworks');
-const Fireworks = lazy(loadFireworks);
 
 const FINAL_SECONDS = 10;
 
@@ -90,26 +85,14 @@ const SyncButton = () => {
   );
 };
 
-const NewYear = () => {
-  const reducedMotion = usePrefersReducedMotion();
-
-  return (
-    <>
-      {!reducedMotion && (
-        <div className="absolute inset-0">
-          <SceneErrorBoundary>
-            <Suspense fallback={null}>
-              <Fireworks />
-            </Suspense>
-          </SceneErrorBoundary>
-        </div>
-      )}
-      <div className="party-pop pointer-events-none relative">
-        <p className="text-6xl font-bold tracking-tight">Gelukkig nieuwjaar!</p>
-        <p className="text-sun text-[16rem] leading-none font-extrabold tracking-tight">
-          {MIDNIGHT.getFullYear()}
-        </p>
-      </div>
-    </>
-  );
-};
+const NewYear = () => (
+  <>
+    <FireworksShow />
+    <div className="party-pop pointer-events-none relative">
+      <p className="text-6xl font-bold tracking-tight">Gelukkig nieuwjaar!</p>
+      <p className="text-sun text-[16rem] leading-none font-extrabold tracking-tight">
+        {MIDNIGHT.getFullYear()}
+      </p>
+    </div>
+  </>
+);

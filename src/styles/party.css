@@ -1,71 +1,218 @@
 /* New Year's Eve: the dashboard gets drunker as the evening goes on. */
 [data-drunk='1'] {
-  --tilt: 0.35deg;
+  --tilt: 1.5deg;
+  --drift: 0px;
+  --lid: 0%;
+  --roll: 7s;
 }
 [data-drunk='2'] {
-  --tilt: 0.8deg;
+  --tilt: 2.5deg;
+  --drift: 3px;
+  --lid: 15%;
+  --roll: 5s;
 }
 [data-drunk='3'] {
-  --tilt: 1.6deg;
+  --tilt: 3.5deg;
+  --drift: 5px;
+  --lid: 28%;
+  --roll: 3.5s;
 }
 [data-drunk='4'] {
-  --tilt: 2.5deg;
+  --tilt: 5deg;
+  --drift: 8px;
+  --lid: 40%;
+  --roll: 2.4s;
 }
 [data-drunk='5'] {
-  --tilt: 3.6deg;
+  --tilt: 7deg;
+  --drift: 11px;
+  --lid: 50%;
+  --roll: 1.4s;
 }
 
-/* `rotate` is separate from `transform`, so press effects keep working. */
-[data-drunk] .bento-card,
-[data-drunk] .bento-panel {
-  rotate: calc(var(--tilt) * var(--lean, 1));
+/* Gray text would drown in the champagne. */
+[data-drunk] {
+  --color-mist-muted: rgb(255 255 255 / 88%);
+}
+
+/* `rotate`, `translate` and `scale` are separate from `transform`, so press
+   effects keep working. */
+[data-drunk] :is(.bento-card, .bento-panel) {
+  rotate: calc(var(--tilt) * var(--lean, 0.7));
 }
 [data-drunk] :is(.bento-card, .bento-panel):nth-child(even) {
   --lean: -0.8;
+  --beat: -1.3s;
 }
 [data-drunk] :is(.bento-card, .bento-panel):nth-child(3n) {
-  --lean: -1.1;
+  --lean: 1;
+  --beat: -2.6s;
+}
+/* A wide card reaches far, so it leans less. */
+[data-drunk] :is(.bento-card, .bento-panel):only-child,
+[data-drunk]
+  .grid
+  > :is(.bento-card, .bento-panel):nth-child(2):not(:last-child) {
+  --lean: -0.4;
 }
 [data-drunk] :is(.bento-card, .bento-panel) :is(.bento-card, .bento-panel) {
   rotate: none;
   animation: none;
 }
 
-[data-drunk] .party-clock {
+/* The clock is a guest: digits that dance, below eyes and a party hat. */
+.party-clock {
+  position: relative;
   display: inline-block;
-  rotate: calc(var(--tilt) * -1.5);
+}
+[data-drunk] .party-clock {
+  rotate: calc(var(--tilt) * -1);
+}
+.party-digit {
+  display: inline-block;
+}
+.party-digit:nth-of-type(odd) {
+  --lean: -1;
+  --beat: -0.5s;
+}
+[data-drunk] .party-digit {
+  rotate: calc(var(--tilt) * 1.6 * var(--lean, 1));
+}
+
+.party-face {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  translate: -50% 0;
+}
+.party-hat {
+  position: absolute;
+  bottom: 82%;
+  left: 50%;
+  width: 72px;
+  translate: -50% 0;
+  rotate: 9deg;
+}
+.party-eye {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px rgb(0 0 0 / 18%);
+}
+/* The pupil hangs off-center in a box that turns around. */
+.party-eye::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: radial-gradient(circle at 50% 74%, #111 0 11px, transparent 12px);
+}
+.party-eye::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--lid, 62%);
+  content: '';
+  background: #e2a27c;
+}
+/* Cross-eyed once it is late. */
+:is([data-drunk='4'], [data-drunk='5']) .party-eye:last-child {
+  scale: 1.25;
 }
 
 /* Seeing double. */
 [data-drunk='4'] .party-clock {
-  text-shadow: 0.06em 0.03em 0 rgb(255 255 255 / 22%);
+  text-shadow: 0.1em 0.04em 0 rgb(255 80 160 / 55%);
 }
 [data-drunk='5'] .party-clock {
   text-shadow:
-    0.09em 0.04em 0 rgb(255 255 255 / 28%),
-    -0.07em -0.02em 0 rgb(255 255 255 / 14%);
+    0.14em 0.05em 0 rgb(255 80 160 / 60%),
+    -0.12em -0.03em 0 rgb(80 200 255 / 55%);
+}
+
+/* The champagne and disco lights, behind the dashboard. */
+.party-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.party-champagne {
+  position: absolute;
+  inset: auto -12% 0;
+  height: var(--fill);
+  opacity: 0.62;
+  transition: height 6s ease-in-out;
+}
+.party-liquid {
+  position: absolute;
+  inset: 0 0 -20%;
+  overflow: hidden;
+  background: linear-gradient(#d69628, #8c4e0c);
+}
+.party-wave {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: calc(100% + 480px);
+  height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 34' preserveAspectRatio='none'%3E%3Cpath d='M0 17C80-5 160-5 240 17S400 39 480 17V34H0Z' fill='%23d69628'/%3E%3C/svg%3E")
+    repeat-x 0 0 / 480px 34px;
+}
+.party-wave-back {
+  height: 50px;
+  background-size: 480px 50px;
+  opacity: 0.45;
+}
+.party-bubble {
+  position: absolute;
+  bottom: 0;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  background: rgb(255 240 200 / 28%);
+  border: 2px solid rgb(255 244 214 / 60%);
+  border-radius: 50%;
+}
+
+.party-disco span {
+  position: absolute;
+  top: 5%;
+  left: 0;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, var(--light) 0, transparent 68%);
+  opacity: 0.55;
+}
+.party-disco span:nth-child(1) {
+  --light: #d6248a;
+}
+.party-disco span:nth-child(2) {
+  --light: #1f7ae0;
+  left: 55vw;
+}
+.party-disco span:nth-child(3) {
+  --light: #7b2ff2;
+  top: 40%;
+  left: 25vw;
+}
+.party-disco span:nth-child(4) {
+  --light: #12a86b;
+  top: -20%;
+  left: 35vw;
+}
+
+/* The morning after. */
+[data-party='hangover'] {
+  filter: grayscale(0.8) brightness(0.6);
 }
 
 .party-pop {
   animation: party-pop 450ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.party-scanline {
-  position: absolute;
-  inset: auto 0 0;
-  height: 6px;
-  background: var(--color-tariff-high);
-  transform-origin: left;
-  animation: party-scan 2.5s ease-in-out;
-}
-
-@keyframes party-sway {
-  from {
-    rotate: calc(var(--tilt) * var(--lean, 1));
-  }
-  to {
-    rotate: calc(var(--tilt) * var(--lean, 1) * -0.4);
-  }
 }
 
 @keyframes party-pop {
@@ -74,22 +221,172 @@
     transform: scale(0.85);
   }
 }
-
-@keyframes party-scan {
+@keyframes party-sway {
   from {
-    transform: scaleX(0);
+    rotate: calc(var(--tilt) * var(--lean, 0.7));
+    translate: calc(var(--drift) * -1) var(--drift);
+  }
+  to {
+    rotate: calc(var(--tilt) * var(--lean, 0.7) * -0.6);
+    translate: var(--drift) calc(var(--drift) * -1);
+  }
+}
+@keyframes party-dance {
+  from {
+    translate: 0 8%;
+  }
+  to {
+    rotate: calc(var(--tilt) * -1.6 * var(--lean, 1));
+    translate: 0 -8%;
+  }
+}
+@keyframes party-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes party-look {
+  0%,
+  30% {
+    rotate: 70deg;
+  }
+  45%,
+  75% {
+    rotate: -70deg;
+  }
+  90%,
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes party-colors {
+  to {
+    filter: hue-rotate(1turn);
+  }
+}
+/* A card that cannot stand up anymore, and pulls itself together. */
+@keyframes party-tumble {
+  0%,
+  55%,
+  100% {
+    rotate: calc(var(--tilt) * var(--lean, 0.7));
+  }
+  62%,
+  85% {
+    rotate: 180deg;
+  }
+  92% {
+    rotate: 352deg;
+  }
+}
+@keyframes party-boat {
+  from {
+    rotate: -1.6deg;
+  }
+  to {
+    rotate: 1.6deg;
+  }
+}
+@keyframes party-slosh {
+  from {
+    rotate: calc(var(--slosh) * -1);
+  }
+  to {
+    rotate: var(--slosh);
+  }
+}
+@keyframes party-wave {
+  to {
+    transform: translateX(-480px);
+  }
+}
+@keyframes party-rise {
+  from {
+    transform: translate(0, 100%);
+  }
+  50% {
+    transform: translate(18px, -50vh);
+  }
+  to {
+    transform: translate(-6px, -100vh);
+  }
+}
+@keyframes party-roam {
+  to {
+    transform: translate(var(--roam-x, 30vw), 18vh) scale(1.25);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is([data-drunk='4'], [data-drunk='5']) :is(.bento-card, .bento-panel) {
-    animation: party-sway 5s ease-in-out infinite alternate;
+  .party-wave {
+    animation: party-wave 7s linear infinite;
+  }
+  .party-wave-back {
+    animation: party-wave 11s linear infinite reverse;
+  }
+  .party-bubble {
+    animation: party-rise var(--duration) linear var(--delay) infinite;
+  }
+  .party-champagne {
+    --slosh: 0.6deg;
+
+    animation: party-slosh 3.5s ease-in-out infinite alternate;
+  }
+  .party-backdrop:is([data-level='4'], [data-level='5']) .party-champagne {
+    --slosh: 2.5deg;
+  }
+  .party-disco span {
+    animation: party-roam 6s ease-in-out infinite alternate;
+  }
+  .party-disco span:nth-child(even) {
+    --roam-x: -35vw;
+
+    animation-duration: 4.5s;
+  }
+
+  [data-drunk] .party-eye::before {
+    animation: party-look var(--roll) ease-in-out infinite;
+  }
+  :is([data-drunk='3'], [data-drunk='4'], [data-drunk='5']) .party-eye::before {
+    animation: party-turn var(--roll) linear infinite;
+  }
+  :is([data-drunk='4'], [data-drunk='5']) .party-eye:last-child::before {
+    animation-direction: reverse;
+  }
+
+  [data-drunk]:not([data-drunk='1']) .party-digit {
+    animation: party-dance 0.9s ease-in-out var(--beat, 0s) infinite alternate;
+  }
+  [data-drunk='2'] :is(.bento-card, .bento-panel) {
+    animation: party-sway 4s ease-in-out var(--beat, 0s) infinite alternate;
+  }
+  :is([data-drunk='3'], [data-drunk='4'], [data-drunk='5'])
+    :is(.bento-card, .bento-panel) {
+    animation:
+      party-sway 3s ease-in-out var(--beat, 0s) infinite alternate,
+      party-colors 12s linear var(--beat, 0s) infinite;
+  }
+  :is([data-drunk='4'], [data-drunk='5']) nav a {
+    animation: party-sway 1.6s ease-in-out infinite alternate;
+  }
+  [data-drunk='5'] {
+    animation: party-boat 4s ease-in-out infinite alternate;
+  }
+  [data-drunk='5'] .grid > :is(.bento-card, .bento-panel):last-child {
+    animation:
+      party-tumble 14s ease-in-out var(--beat, 0s) infinite,
+      party-colors 8s linear infinite;
+  }
+  [data-drunk='5'] nav a:nth-child(even) {
+    animation: party-turn 5s linear infinite;
+  }
+  [data-drunk] :is(.bento-card, .bento-panel) :is(.bento-card, .bento-panel) {
+    animation: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .party-pop,
-  .party-scanline {
+  .party-pop {
     animation: none;
   }
 }

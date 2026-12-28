@@ -1,33 +1,24 @@
 import { PartyPhase } from './schedule';
 
-/** Verdicts of the guest scan. Add inside jokes here. */
-export const SCAN_VERDICTS = [
-  '87% bubbels, 13% oliebol. Toegang tot de snacktafel verleend.',
-  'Goede voornemens gevonden: 4. Verwachte levensduur: 9 dagen.',
-  'Danspasjes gedetecteerd. Beoordeling: dapper.',
-  'Glas is leeg. Dit is een kritieke fout.',
-  'Persoon herkend als: iemand die "nog eentje dan" zegt.',
-  'Poedersuiker op kleding. Ontkennen heeft geen zin.',
-  'Nuchterheid: 404 niet gevonden.',
-  'Ziet er beter uit dan vorig jaar. Of de camera is beslagen.',
-  'Verdacht dicht bij de borrelplank. Beveiliging is ingelicht.',
-  'Zangkwaliteit na 23:00: niet aanbevolen.',
-];
-
+/** What the clock says instead of the time. Add inside jokes here, but keep them short. */
 const CLOCK_SLIPS = [
   'tijd zat',
   'kwart over wijn',
+  'nog eentje dan',
   'half bubbels',
-  'bijna. denk ik',
+  'is dit aan?',
   'oliebol uur',
+  'glas leeg?',
+  'polonaise!',
+  'bijna. denk ik',
 ];
 
-const SLIP_INTERVAL_S = 30;
-const SLIP_DURATION_S = 4;
+const SLIP_INTERVAL_S = 20;
+const SLIP_DURATION_S = 6;
 
 /** Now and then the drunk clock says something else than the time. */
 export const getClockSlip = (now: Date, { level }: PartyPhase) => {
-  if (level < 3) return undefined;
+  if (level < 2) return undefined;
 
   const seconds =
     now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
@@ -50,7 +41,9 @@ export const getWeatherRemark = ({ kind, level }: PartyPhase) => {
   if (kind === 'hangover') return 'gordijnen dicht, zachtjes praten';
   if (level >= 5) return 'buiten? welke buiten?';
   if (level >= 4) return 'plaatselijk kans op polonaise';
+  if (level >= 3) return 'verwachting: confetti, later katerig';
   if (level >= 2) return 'buiten koud, binnen gezellig';
+  if (level >= 1) return 'kans op bubbels: 100%';
   return undefined;
 };
 

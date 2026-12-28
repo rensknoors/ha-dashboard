@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 
+import { PartyFace } from '@/party/PartyFace';
 import { getNow } from '@/party/partyClock';
 import { getClockSlip } from '@/party/texts';
 import { usePartyPhase } from '@/party/usePartyPhase';
 
 const Time = () => {
   const [currentTime, setCurrentTime] = useState(getNow);
-  const clockSlip = getClockSlip(currentTime, usePartyPhase());
+  const partyPhase = usePartyPhase();
+  const clockSlip = getClockSlip(currentTime, partyPhase);
 
   useEffect(() => {
     const intervalId = setInterval(() => {
@@ -25,9 +27,16 @@ const Time = () => {
 
   return (
     <span className="party-clock text-8xl leading-none font-bold tracking-tight">
+      <PartyFace />
       {/* A slip keeps the height of the time, so nothing below it jumps. */}
       {clockSlip ? (
         <span className="flex h-24 items-center text-5xl">{clockSlip}</span>
+      ) : partyPhase.level > 0 ? (
+        [...formattedTime].map((character, index) => (
+          <span key={index} className="party-digit">
+            {character}
+          </span>
+        ))
       ) : (
         formattedTime
       )}
