@@ -4,6 +4,7 @@ import {
   PiLightningFill,
   PiLockSimple,
   PiLockSimpleOpen,
+  PiPlugFill,
 } from 'react-icons/pi';
 
 import { Card } from '@/components/atoms/Card/Card';
@@ -72,16 +73,22 @@ const BatteryStatus = ({ status }: { status: CarStatus }) => {
         <div
           className={clsx(
             'h-full rounded-full transition-[width] duration-700',
-            getBarColor(level, status.isCharging)
+            getBarColor(level, status.chargeState === 'charging')
           )}
           style={{ width: `${level}%` }}
         />
       </div>
 
-      {status.isCharging ? (
+      {status.chargeState === 'charging' ? (
         <div className="text-tariff-low flex items-center gap-1 text-sm font-semibold">
           <PiLightningFill size={14} />
           {getChargingLabel(status)}
+        </div>
+      ) : null}
+      {status.chargeState === 'pluggedIn' ? (
+        <div className="text-rain flex items-center gap-1 text-sm font-semibold">
+          <PiPlugFill size={14} />
+          Ingestoken · laadt niet
         </div>
       ) : null}
     </div>

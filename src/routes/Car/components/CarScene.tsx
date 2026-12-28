@@ -1,74 +1,44 @@
-import {
-  CameraControls,
-  CameraControlsImpl,
-  Environment,
-  Lightformer,
-} from '@react-three/drei';
+import { CameraControls, CameraControlsImpl } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { ReactNode, useCallback, useEffect, useRef } from 'react';
+import { NeutralToneMapping } from 'three';
 
 import { usePageVisible } from '../usePageVisible';
+import { SceneLighting } from './SceneLighting';
 
 interface CarSceneProps {
+  /** Where the camera rests when nobody is turning the car. */
+  view: CarView;
   children: ReactNode;
 }
 
-export const CarScene = ({ children }: CarSceneProps) => {
+export const CarScene = ({ view, children }: CarSceneProps) => {
   const isPageVisible = usePageVisible();
 
   return (
     <Canvas
       dpr={[1, 1.5]}
       frameloop={isPageVisible ? 'demand' : 'never'}
-      gl={{ antialias: true }}
+      shadows="percentage"
+      gl={{ antialias: true, toneMapping: NeutralToneMapping }}
       camera={{ fov: CAMERA_FOV, position: INTRO_POSITION }}
     >
       <SceneLighting />
       {children}
-      <CarCameraControls />
+      <CarCameraControls view={view} />
     </Canvas>
   );
 };
 
-const SceneLighting = () => (
-  <>
-    <ambientLight intensity={0.4} />
-    <Environment resolution={256} frames={1}>
-      <Lightformer
-        form="rect"
-        intensity={3}
-        position={[0, 6, 0]}
-        rotation-x={Math.PI / 2}
-        scale={[10, 4, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={2}
-        position={[-6, 2, 0]}
-        rotation-y={Math.PI / 2}
-        scale={[12, 1.2, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={2}
-        position={[6, 2, 0]}
-        rotation-y={-Math.PI / 2}
-        scale={[12, 1.2, 1]}
-      />
-      <Lightformer form="ring" intensity={1.5} position={[0, 3, 8]} scale={3} />
-    </Environment>
-  </>
-);
-
-const CarCameraControls = () => {
+const CarCameraControls = ({ view }: { view: CarView }) => {
   const controlsRef = useRef<CameraControlsImpl>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const invalidate = useThree((state) => state.invalidate);
 
   const moveHome = useCallback(() => {
-    controlsRef.current?.setLookAt(...HOME_POSITION, ...TARGET, true);
+    controlsRef.current?.setLookAt(...VIEW_POSITIONS[view], ...TARGET, true);
     invalidate();
-  }, [invalidate]);
+  }, [invalidate, view]);
 
   const clearResetTimer = useCallback(() => {
     if (resetTimer.current) {
@@ -89,6 +59,9 @@ const CarCameraControls = () => {
     }
     controls.setFocalOffset(...FOCAL_OFFSET, false);
     controls.setLookAt(...INTRO_POSITION, ...TARGET, false);
+  }, []);
+
+  useEffect(() => {
     moveHome();
     return clearResetTimer;
   }, [clearResetTimer, moveHome]);
@@ -117,12 +90,16 @@ const CarCameraControls = () => {
   );
 };
 
+type CarView = 'overview' | 'chargePort';
 type Vec3 = [number, number, number];
 
 const CAMERA_FOV = 30;
-const TARGET: Vec3 = [0, 0.6, 0];
-const HOME_POSITION: Vec3 = [6.4, 2.3, 5.6];
-const INTRO_POSITION: Vec3 = [10, 3.2, 10];
+const TARGET: Vec3 = [0, 0.25, 0];
+const VIEW_POSITIONS: Record<CarView, Vec3> = {
+  overview: [6.2, 3.3, 5.8],
+  chargePort: [6.6, 2.5, -5.3],
+};
+const INTRO_POSITION: Vec3 = [10, 5, 10];
 const FOCAL_OFFSET: Vec3 = [-1.1, 0.2, 0];
 const MIN_POLAR_ANGLE = Math.PI * 0.32;
 const MAX_POLAR_ANGLE = Math.PI * 0.46;

@@ -21,10 +21,12 @@ import {
 import {
   AnimatedPart,
   CarHotspot as CarHotspotState,
+  ChargeState,
   HotspotPart,
   PartState,
 } from '../types';
 import { usePartAnimation } from '../usePartAnimation';
+import { FlapHinge, createFlapHinge } from '../utils/createFlapHinge';
 import { createPartClips } from '../utils/createPartClips';
 import {
   getCenterAnchor,
@@ -32,23 +34,35 @@ import {
   getModelTransform,
   getTopAnchor,
 } from '../utils/modelBounds';
+import { styleCarModel } from '../utils/styleCarModel';
 import { CarFloor } from './CarFloor';
 import { CarHotspot } from './CarHotspot';
+import { ChargePort } from './ChargePort';
 
 interface TeslaModelProps {
   parts: Record<AnimatedPart, PartState>;
   hotspots: Record<HotspotPart, CarHotspotState>;
+  chargeState: ChargeState;
   onReady: () => void;
 }
 
-export const TeslaModel = ({ parts, hotspots, onReady }: TeslaModelProps) => {
+export const TeslaModel = ({
+  parts,
+  hotspots,
+  chargeState,
+  onReady,
+}: TeslaModelProps) => {
   const { scene, animations } = useGLTF(CAR_MODEL_URL);
   const invalidate = useThree((state) => state.invalidate);
 
-  const transform = useMemo(() => {
+  const { materials, chargePort, ...transform } = useMemo(() => {
     REMOVED_NODES.forEach((name) =>
       scene.getObjectByName(name)?.removeFromParent()
     );
+    const materials = styleCarModel(scene, {
+      licensePlate: import.meta.env.VITE_LICENSE_PLATE ?? '',
+      onUpdate: invalidate,
+    });
     const hood = scene.getObjectByName(PART_NODES.frunk);
     const trunk = scene.getObjectByName(PART_NODES.trunk);
     const wheels = WHEEL_NODES.flatMap(
@@ -58,12 +72,27 @@ export const TeslaModel = ({ parts, hotspots, onReady }: TeslaModelProps) => {
       hood && trunk
         ? getModelOrientation(scene, { front: hood, rear: trunk, wheels })
         : new Quaternion();
+    const modelTransform = getModelTransform(scene, CAR_LENGTH, orientation);
+    const flap = scene.getObjectByName(CHARGE_PORT_NODE);
+    const hinge = flap && createFlapHinge(scene, flap, orientation);
     return {
       orientation,
-      ...getModelTransform(scene, CAR_LENGTH, orientation),
+      ...modelTransform,
+      materials,
+      chargePort: hinge && {
+        hinge,
+        position: hinge.center
+          .clone()
+          .applyQuaternion(orientation)
+          .multiplyScalar(modelTransform.scale)
+          .add(modelTransform.position),
+      },
     };
-  }, [scene]);
-  const anchors = useMemo(() => getHotspotAnchors(scene), [scene]);
+  }, [invalidate, scene]);
+  const anchors = useMemo(
+    () => getHotspotAnchors(scene, chargePort?.hinge),
+    [chargePort, scene]
+  );
   const { mixer, partActions } = useMemo(
     () => createActions(scene, animations),
     [scene, animations]
@@ -112,6 +141,15 @@ export const TeslaModel = ({ parts, hotspots, onReady }: TeslaModelProps) => {
           />
         ))}
       </group>
+      {chargePort ? (
+        <ChargePort
+          hinge={chargePort.hinge}
+          position={chargePort.position}
+          socket={materials?.chargeSocket}
+          isOpen={hotspots.chargePort.isOpen}
+          chargeState={chargeState}
+        />
+      ) : null}
       <CarFloor length={transform.length} width={transform.width} />
     </>
   );
@@ -157,16 +195,16 @@ const createActions = (scene: Object3D, animations: AnimationClip[]) => {
 };
 
 const getHotspotAnchors = (
-  scene: Object3D
+  scene: Object3D,
+  chargePortHinge: FlapHinge | undefined
 ): Partial<Record<HotspotPart, [number, number, number]>> => {
   const hood = scene.getObjectByName(PART_NODES.frunk);
   const trunk = scene.getObjectByName(PART_NODES.trunk);
-  const chargePort = scene.getObjectByName(CHARGE_PORT_NODE);
 
   return {
-    frunk: hood && getTopAnchor(scene, hood).toArray(),
+    frunk: hood && getCenterAnchor(scene, hood).toArray(),
     trunk: trunk && getTopAnchor(scene, trunk).toArray(),
-    chargePort: chargePort && getCenterAnchor(scene, chargePort).toArray(),
+    chargePort: chargePortHinge?.center.toArray(),
   };
 };
 
