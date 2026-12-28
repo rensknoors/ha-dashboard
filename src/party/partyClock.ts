@@ -21,6 +21,8 @@ export const getRehearsalOffset = (search: string, realNow: Date) => {
 // Read once at startup: navigating to another screen drops the parameter.
 const offset = getRehearsalOffset(window.location.search, new Date());
 
+export const isRehearsal = offset !== 0;
+
 /** The current time, or the simulated time during a rehearsal. */
 export const getNow = () => new Date(Date.now() + offset);
 

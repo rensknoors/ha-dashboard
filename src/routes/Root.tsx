@@ -2,7 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 
 import { SideBar } from '@/components/organisms/Sidebar/Sidebar';
 import { PartyBackdrop } from '@/party/PartyBackdrop';
-import { PartyOverlay } from '@/party/PartyOverlay';
+import { PartyOverlay, usePartyTakeover } from '@/party/PartyOverlay';
 import { PartyPauseButton } from '@/party/PartyPauseButton';
 import { useResumePartyAfterSleep } from '@/party/partyPause';
 import { usePartyPhase } from '@/party/usePartyPhase';
@@ -15,12 +15,14 @@ const Root = () => {
   useTvDelay();
   useResumePartyAfterSleep();
   const { kind, level } = usePartyPhase();
+  const partyTakeover = usePartyTakeover();
   // The car has real controls, so that screen stays sober.
   const isCar = useLocation().pathname === ROUTES.CAR;
 
   return (
     <>
-      {!isCar && <PartyBackdrop />}
+      {/* Two fireworks shows at once would be too much for the tablet. */}
+      {!isCar && !partyTakeover.takeover && <PartyBackdrop />}
       <div
         className="flex h-[700px] max-h-screen w-screen justify-center gap-6 p-6"
         data-party={isCar ? undefined : kind}
@@ -33,7 +35,7 @@ const Root = () => {
         </div>
       </div>
       {!isCar && <PartyPauseButton />}
-      <PartyOverlay />
+      <PartyOverlay {...partyTakeover} />
     </>
   );
 };

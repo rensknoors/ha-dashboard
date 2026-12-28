@@ -2,12 +2,14 @@ import { useEntity } from '@hakit/core';
 import { CSSProperties } from 'react';
 
 import { FireworksShow } from './FireworksShow';
+import { isRehearsal } from './partyClock';
 import { PartyPhase } from './schedule';
 import { usePartyPhase } from './usePartyPhase';
 
 /** How full the screen is with champagne, in percent, per level of drunkenness. */
 const FILL_BY_LEVEL = [0, 14, 32, 52, 72, 92] as const;
-/** What is left in the glass after midnight. */
+/** After midnight there is room above the champagne for the fireworks. */
+const FILL_AFTER_MIDNIGHT = 45;
 const LAST_SIP = 7;
 
 const BUBBLE_COUNT = 26;
@@ -20,10 +22,15 @@ const BUBBLES = Array.from({ length: BUBBLE_COUNT }, (_, index) => ({
   '--delay': `${-((index * 3.7) % 11)}s`,
 })) as CSSProperties[];
 
-const getFill = ({ kind, level }: PartyPhase) =>
-  kind === 'afterparty' || kind === 'hangover'
-    ? LAST_SIP
-    : FILL_BY_LEVEL[level];
+const isAfterMidnight = ({ kind }: PartyPhase) =>
+  kind === 'fireworks' || kind === 'afterparty';
+
+const getFill = (phase: PartyPhase) => {
+  if (phase.kind === 'hangover') return LAST_SIP;
+  return isAfterMidnight(phase)
+    ? FILL_AFTER_MIDNIGHT
+    : FILL_BY_LEVEL[phase.level];
+};
 
 /** The tablet is a glass that fills up towards midnight, behind everything else. */
 export const PartyBackdrop = () => {
@@ -40,8 +47,8 @@ export const PartyBackdrop = () => {
       className="party-backdrop"
       style={{ '--fill': `${fill}%` } as CSSProperties}
     >
-      {phase.kind === 'afterparty' && <LateFireworks />}
-      {phase.kind !== 'afterparty' && phase.level >= 3 && (
+      {isAfterMidnight(phase) && <LateFireworks />}
+      {phase.level >= 3 && (
         <div className="party-disco">
           <span />
           <span />
@@ -68,5 +75,6 @@ const LateFireworks = () => {
   const screensaver = useEntity('switch.xiaomi_21051182g_screensaver_active', {
     returnNullIfNotFound: true,
   });
-  return screensaver?.state === 'on' ? null : <FireworksShow />;
+  const isAsleep = screensaver?.state === 'on' && !isRehearsal;
+  return isAsleep ? null : <FireworksShow />;
 };

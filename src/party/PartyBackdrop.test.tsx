@@ -36,8 +36,9 @@ describe('PartyBackdrop', () => {
     expect(new Set(fills).size).toBe(5);
   });
 
-  it('is nearly empty after the party', () => {
-    expect(getFillAt('2027-01-01T01:00:00')).toBeLessThan(10);
+  it('is at most half full once the fireworks start, and then runs out', () => {
+    expect(getFillAt('2027-01-01T00:01:00')).toBeLessThanOrEqual(50);
+    expect(getFillAt('2027-01-01T01:00:00')).toBeLessThanOrEqual(50);
     expect(getFillAt('2027-01-01T05:00:00')).toBeLessThan(10);
   });
 

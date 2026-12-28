@@ -188,6 +188,10 @@
   background: radial-gradient(circle, var(--light) 0, transparent 68%);
   opacity: 0.55;
 }
+/* The fireworks are the show now. */
+.party-backdrop:has(canvas) .party-disco {
+  opacity: 0.5;
+}
 .party-disco span:nth-child(1) {
   --light: #d6248a;
 }

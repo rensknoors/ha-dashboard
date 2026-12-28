@@ -9,10 +9,10 @@ import { useScheduledPhase, useSecondsToMidnight } from './usePartyPhase';
 const FINAL_SECONDS = 10;
 
 /**
- * Takes over the screen around midnight, also when the other effects are paused. A tap brings the
- * dashboard back.
+ * Around midnight the party takes over the screen, also when the other effects are paused.
+ * Dismissing it brings the dashboard back until the next takeover.
  */
-export const PartyOverlay = () => {
+export const usePartyTakeover = () => {
   const { kind } = useScheduledPhase();
   const [dismissed, setDismissed] = useState<PartyPhase['kind']>();
 
@@ -22,19 +22,25 @@ export const PartyOverlay = () => {
     if (isPartyNight) loadFireworks().catch(() => undefined);
   }, [isPartyNight]);
 
-  if ((kind !== 'countdown' && kind !== 'fireworks') || dismissed === kind) {
-    return null;
-  }
+  const isTakeover = kind === 'countdown' || kind === 'fireworks';
+  return {
+    takeover: isTakeover && dismissed !== kind ? kind : undefined,
+    dismiss: () => setDismissed(kind),
+  };
+};
 
-  return (
+export const PartyOverlay = ({
+  takeover,
+  dismiss,
+}: ReturnType<typeof usePartyTakeover>) =>
+  takeover && (
     <div
       className="bg-canvas fixed inset-0 z-[10000] flex items-center justify-center overflow-hidden text-center"
-      onClick={() => setDismissed(kind)}
+      onClick={dismiss}
     >
-      {kind === 'countdown' ? <Countdown /> : <NewYear />}
+      {takeover === 'countdown' ? <Countdown /> : <NewYear />}
     </div>
   );
-};
 
 const Countdown = () => {
   const seconds = useSecondsToMidnight();

@@ -30,7 +30,9 @@ export const getClockSlip = (now: Date, { level }: PartyPhase) => {
 };
 
 export const getDateText = (date: string, { kind, level }: PartyPhase) => {
-  if (kind === 'afterparty') return 'volgend jaar, eindelijk';
+  if (kind === 'fireworks' || kind === 'afterparty') {
+    return 'volgend jaar, eindelijk';
+  }
   if (level >= 5) return 'iets met december';
   if (level >= 4) return 'dondersdag 31 decembier';
   if (level >= 2) return date.replace('december', 'decembier');
