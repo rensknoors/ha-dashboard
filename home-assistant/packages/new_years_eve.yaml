@@ -8,6 +8,10 @@
 # then check the configuration and restart Home Assistant. File names in that
 # folder must be unique and may not contain hyphens.
 #
+# Song: put an mp3 of ABBA - Happy New Year, cut to start at the chorus (0:43), in
+# Home Assistant's media folder as nye_happy_new_year.mp3. Without it the show
+# falls back to Spotify, but only after more than half a minute of silence.
+#
 # Rehearse: run script.nye_rehearsal. It opens the dashboard on the tablet half a
 # minute before a pretend midnight and starts the show along with it.
 #
@@ -43,12 +47,14 @@ script:
         {{ now().timestamp() + 30 + states('input_number.nye_tv_delay') | float(0) }}
       # nye_sync restarts the show halfway: the lamps are then already remembered.
       is_restart: false
-      volume: 0.25
+      volume: 0.1
       # Until about the end of the song, which starts shortly after midnight.
       show_seconds: 230
       volume_before: >-
         {{ state_attr('media_player.sonos_living_room', 'volume_level')
            | default(0.1, true) }}
+      was_on_tv: >-
+        {{ is_state_attr('media_player.sonos_living_room', 'source', 'TV') }}
       # Downstairs and garden only. These change color at full brightness.
       color_lamps:
         - light.vloerlamp
@@ -112,6 +118,13 @@ script:
       - delay:
           seconds: '{{ [midnight - now().timestamp(), 0] | max }}'
       - parallel:
+          - action: script.turn_on
+            target:
+              entity_id: script.nye_play_song
+            data:
+              variables:
+                volume: '{{ volume }}'
+                volume_before: '{{ volume_before }}'
           - action: scene.turn_on
             continue_on_error: true
             target:
@@ -141,16 +154,6 @@ script:
                   entity_id: number.wled_intensity_2
                 data:
                   value: 200
-      - delay: '00:00:03'
-      # The TV sound comes from the Sonos too, so the song waits until the TV has
-      # counted down. Runs alongside, so a slow Sonos cannot delay the lights.
-      - action: script.turn_on
-        target:
-          entity_id: script.nye_play_song
-        data:
-          variables:
-            volume: '{{ volume }}'
-            volume_before: '{{ volume_before }}'
       # One lamp per second until the song ends. That stays within what a Hue
       # bridge can handle, and it fades instead of strobing.
       - repeat:
@@ -186,10 +189,18 @@ script:
           entity_id: media_player.sonos_living_room
         data:
           volume_level: '{{ volume_before }}'
+      - if: '{{ was_on_tv }}'
+        then:
+          - action: media_player.select_source
+            continue_on_error: true
+            target:
+              entity_id: media_player.sonos_living_room
+            data:
+              source: TV
 
   nye_play_song:
     alias: NYE play song
-    description: Switches the Sonos from the TV to the chorus of the song.
+    description: Switches the Sonos from the TV to the chorus, with Spotify as backup.
     mode: single
     fields:
       volume:
@@ -197,71 +208,113 @@ script:
       volume_before:
         description: Volume of the TV, for when the song does not start.
     variables:
-      give_up_at: '{{ now().timestamp() + 40 }}'
+      # Home Assistant can notice up to 14 seconds late that the song plays. Giving
+      # up too early would cut it off.
+      file_give_up_at: '{{ now().timestamp() + 25 }}'
     sequence:
-      # Silent until the chorus is ready.
-      - action: media_player.volume_set
-        target:
-          entity_id: media_player.sonos_living_room
-        data:
-          volume_level: 0
+      # The purchased song, cut to start at the chorus (0:43).
       - action: media_player.play_media
         continue_on_error: true
         target:
           entity_id: media_player.sonos_living_room
         data:
-          # ABBA - Happy New Year (Super Trouper)
-          media_content_id: https://open.spotify.com/track/4AsvGVDWs16fqIiIdDzyvX
+          media_content_id: media-source://media_source/local/nye_happy_new_year.mp3
           media_content_type: music
-      # After TV sound the Sonos sometimes loads the song but stays paused, so
-      # press play until it really plays.
+      # The TV sound has stopped by now, so this does not make the TV louder.
+      - action: media_player.volume_set
+        continue_on_error: true
+        target:
+          entity_id: media_player.sonos_living_room
+        data:
+          volume_level: '{{ volume }}'
       - repeat:
           until: >-
-            {{ now().timestamp() > give_up_at
+            {{ now().timestamp() > file_give_up_at
                or (is_state('media_player.sonos_living_room', 'playing')
-               and 'spotify' in (state_attr('media_player.sonos_living_room',
-               'media_content_id') or '')) }}
+               and 'nye_happy_new_year' in (state_attr(
+               'media_player.sonos_living_room', 'media_content_id') or '')) }}
           sequence:
             - wait_template: >-
                 {{ is_state('media_player.sonos_living_room', 'playing')
-                   and 'spotify' in (state_attr('media_player.sonos_living_room',
-                   'media_content_id') or '') }}
-              timeout: '00:00:03'
+                   and 'nye_happy_new_year' in (state_attr(
+                   'media_player.sonos_living_room', 'media_content_id') or '') }}
+              timeout: '00:00:07'
             - if: '{{ not wait.completed }}'
               then:
                 - action: media_player.media_play
                   continue_on_error: true
                   target:
                     entity_id: media_player.sonos_living_room
-      - if: '{{ now().timestamp() > give_up_at }}'
+      - if: >-
+          {{ not (is_state('media_player.sonos_living_room', 'playing')
+             and 'nye_happy_new_year' in (state_attr(
+             'media_player.sonos_living_room', 'media_content_id') or '')) }}
         then:
-          # Better the TV than silence.
-          - action: media_player.select_source
-            continue_on_error: true
-            target:
-              entity_id: media_player.sonos_living_room
-            data:
-              source: TV
+          - variables:
+              give_up_at: '{{ now().timestamp() + 40 }}'
+          # Silent until the chorus is ready.
           - action: media_player.volume_set
             target:
               entity_id: media_player.sonos_living_room
             data:
-              volume_level: '{{ volume_before }}'
-        else:
-          # The first chorus is at 0:44. Skipping ahead makes the Sonos buffer
-          # again, so wait a moment before turning up the sound.
-          - action: media_player.media_seek
+              volume_level: 0
+          - action: media_player.play_media
             continue_on_error: true
             target:
               entity_id: media_player.sonos_living_room
             data:
-              seek_position: 41
-          - delay: '00:00:02'
-          - action: media_player.volume_set
-            target:
-              entity_id: media_player.sonos_living_room
-            data:
-              volume_level: '{{ volume }}'
+              # ABBA - Happy New Year (Super Trouper)
+              media_content_id: https://open.spotify.com/track/4AsvGVDWs16fqIiIdDzyvX
+              media_content_type: music
+          # After TV sound the Sonos sometimes loads the song but stays paused, so
+          # press play until it really plays.
+          - repeat:
+              until: >-
+                {{ now().timestamp() > give_up_at
+                   or (is_state('media_player.sonos_living_room', 'playing')
+                   and 'spotify' in (state_attr('media_player.sonos_living_room',
+                   'media_content_id') or '')) }}
+              sequence:
+                - wait_template: >-
+                    {{ is_state('media_player.sonos_living_room', 'playing')
+                       and 'spotify' in (state_attr('media_player.sonos_living_room',
+                       'media_content_id') or '') }}
+                  timeout: '00:00:03'
+                - if: '{{ not wait.completed }}'
+                  then:
+                    - action: media_player.media_play
+                      continue_on_error: true
+                      target:
+                        entity_id: media_player.sonos_living_room
+          - if: '{{ now().timestamp() > give_up_at }}'
+            then:
+              # Better the TV than silence.
+              - action: media_player.select_source
+                continue_on_error: true
+                target:
+                  entity_id: media_player.sonos_living_room
+                data:
+                  source: TV
+              - action: media_player.volume_set
+                target:
+                  entity_id: media_player.sonos_living_room
+                data:
+                  volume_level: '{{ volume_before }}'
+            else:
+              # The first chorus is at 0:44. Skipping ahead makes the Sonos buffer
+              # again, so wait a moment before turning up the sound.
+              - action: media_player.media_seek
+                continue_on_error: true
+                target:
+                  entity_id: media_player.sonos_living_room
+                data:
+                  seek_position: 41
+              - delay: '00:00:02'
+              - action: media_player.volume_set
+                target:
+                  entity_id: media_player.sonos_living_room
+                data:
+                  volume_level: '{{ volume }}'
 
   nye_sync:
     alias: NYE sync
@@ -370,16 +423,23 @@ script:
             - script.nye_sync
             - script.nye_play_song
             - script.nye_wled_countdown
-      - action: media_player.media_pause
-        continue_on_error: true
-        target:
-          entity_id: media_player.sonos_living_room
       - action: media_player.volume_set
         continue_on_error: true
         target:
           entity_id: media_player.sonos_living_room
         data:
           volume_level: 0.1
+      # Ends the song, if it had already taken over from the TV.
+      - if: >-
+          {{ (state_attr('media_player.sonos_living_room', 'media_content_id')
+             or '') is search('spotify|nye_happy_new_year') }}
+        then:
+          - action: media_player.select_source
+            continue_on_error: true
+            target:
+              entity_id: media_player.sonos_living_room
+            data:
+              source: TV
       - action: scene.turn_on
         continue_on_error: true
         target:
