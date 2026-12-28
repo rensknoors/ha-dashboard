@@ -26,9 +26,6 @@ interface StyleCarModelOptions {
 
 /** Materials that change with the state of the car. */
 export interface CarMaterials {
-  /** Raise `emissiveIntensity` to switch the lamps on. */
-  headlights: MeshPhysicalMaterial;
-  tailLights: MeshPhysicalMaterial;
   /** The charge socket, with a logo that lights up. */
   chargeSocket: MeshPhysicalMaterial;
 }
@@ -74,15 +71,11 @@ const applyStyle = (
     return null;
   }
 
-  const headlights = createLampMaterial(lights);
-  const tailLights = createLampMaterial(lights);
   const chargeSocket = createChargeSocketMaterial(lights);
   const badge = new MeshStandardMaterial({ color: '#050506', roughness: 0.4 });
   const lightRegions: RegionMaterial[] = [
     createLicensePlate(licensePlate, onUpdate),
     { region: UV_REGIONS.hoodBadge, material: badge },
-    { region: UV_REGIONS.tailLights, material: tailLights },
-    { region: UV_REGIONS.headlights, material: headlights },
     { region: UV_REGIONS.chargeSocket, material: chargeSocket },
   ];
   const trunkRegions: RegionMaterial[] = [
@@ -104,7 +97,7 @@ const applyStyle = (
     }
   });
 
-  return { headlights, tailLights, chargeSocket };
+  return { chargeSocket };
 };
 
 const isPhysicalMesh = (
@@ -131,14 +124,6 @@ const createLicensePlate = (
       texture.offset.set(-minU * scaleU, -minV * scaleV);
     },
   };
-};
-
-const createLampMaterial = (lights: MeshPhysicalMaterial) => {
-  const material = lights.clone();
-  material.emissive = new Color('#ffffff');
-  material.emissiveMap = lights.map;
-  material.emissiveIntensity = 0;
-  return material;
 };
 
 const createChargeSocketMaterial = (lights: MeshPhysicalMaterial) => {
@@ -222,8 +207,6 @@ const UV_REGIONS = {
   licensePlate: { minU: 0.57, maxU: 0.99, minV: 0.26, maxV: 0.375 },
   hoodBadge: { minU: 0.68, maxU: 0.86, minV: 0, maxV: 0.195 },
   trunkLettering: { minU: 0.955, maxU: 0.975, minV: 0, maxV: 0.1 },
-  tailLights: { minU: 0, maxU: 0.335, minV: 0, maxV: 0.2 },
-  headlights: { minU: 0, maxU: 0.68, minV: 0, maxV: 0.335 },
   chargeSocket: { minU: 0.1, maxU: 1, minV: 0.4, maxV: 1 },
   lampCovers: { minU: 0, maxU: 1, minV: 0.8, maxV: 1 },
 } satisfies Record<string, UvRegion>;

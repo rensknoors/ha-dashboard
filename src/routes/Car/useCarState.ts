@@ -78,8 +78,7 @@ export const useCarState = (): CarState => {
   const climateEntity = useEntity('climate.tesla_model_3_climate');
   const defrostEntity = useEntity('switch.tesla_model_3_defrost');
   const sentryEntity = useEntity('switch.tesla_model_3_sentry_mode');
-  const flashLights = useEntity('button.tesla_model_3_flash_lights');
-  const honkHorn = useEntity('button.tesla_model_3_honk_horn');
+  const playFart = useEntity('button.tesla_model_3_play_fart');
   const wake = useEntity('button.tesla_model_3_wake');
 
   const frunk = useOptimisticState(frunkEntity.state === 'open', (isOpen) =>
@@ -169,8 +168,7 @@ export const useCarState = (): CarState => {
       climate: toToggle(climate),
       defrost: toToggle(defrost),
       sentry: toToggle(sentry),
-      flashLights: () => flashLights.service.press(),
-      honkHorn: () => honkHorn.service.press(),
+      playFart: () => playFart.service.press(),
       wake: () => wake.service.press(),
     },
   };

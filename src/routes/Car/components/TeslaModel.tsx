@@ -38,14 +38,11 @@ import { styleCarModel } from '../utils/styleCarModel';
 import { CarFloor } from './CarFloor';
 import { CarHotspot } from './CarHotspot';
 import { ChargePort } from './ChargePort';
-import { LampFlash } from './LampFlash';
 
 interface TeslaModelProps {
   parts: Record<AnimatedPart, PartState>;
   hotspots: Record<HotspotPart, CarHotspotState>;
   chargeState: ChargeState;
-  /** Goes up by one for every time the lights should flash. */
-  flashCount: number;
   onReady: () => void;
 }
 
@@ -53,7 +50,6 @@ export const TeslaModel = ({
   parts,
   hotspots,
   chargeState,
-  flashCount,
   onReady,
 }: TeslaModelProps) => {
   const { scene, animations } = useGLTF(CAR_MODEL_URL);
@@ -152,14 +148,6 @@ export const TeslaModel = ({
           socket={materials?.chargeSocket}
           isOpen={hotspots.chargePort.isOpen}
           chargeState={chargeState}
-        />
-      ) : null}
-      {materials ? (
-        <LampFlash
-          materials={materials}
-          flashCount={flashCount}
-          length={transform.length}
-          width={transform.width}
         />
       ) : null}
       <CarFloor length={transform.length} width={transform.width} />

@@ -39,8 +39,7 @@ export interface CarControls {
   climate: CarToggle;
   defrost: CarToggle;
   sentry: CarToggle;
-  flashLights: () => void;
-  honkHorn: () => void;
+  playFart: () => void;
   wake: () => void;
 }
 

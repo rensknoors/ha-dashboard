@@ -14,7 +14,6 @@ type Confirmation = 'unlock' | 'openFrunk';
 const Car = () => {
   const { status, parts, hotspots, controls } = useCarState();
   const [isModelReady, setIsModelReady] = useState(false);
-  const [flashCount, setFlashCount] = useState(0);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const handleReady = useCallback(() => setIsModelReady(true), []);
   const closeConfirmation = useCallback(() => setConfirmation(null), []);
@@ -23,7 +22,7 @@ const Car = () => {
 
   return (
     <div className="relative h-full w-full">
-      <div className="fixed inset-0 bg-[radial-gradient(ellipse_60%_70%_at_58%_30%,#2b2c33,#17181b_60%,var(--color-canvas))]">
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_45%_60%_at_60%_15%,#232427,#17181a)]">
         <div
           className={clsx(
             'absolute inset-0 transition-opacity duration-1000',
@@ -47,13 +46,14 @@ const Car = () => {
                     },
                   }}
                   chargeState={status.chargeState}
-                  flashCount={flashCount}
                   onReady={handleReady}
                 />
               </Suspense>
             </CarScene>
           </SceneErrorBoundary>
         </div>
+        {/* The floor fades out towards the controls. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-[#17181a] from-35% to-transparent" />
       </div>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-6">
@@ -69,10 +69,6 @@ const Car = () => {
                 toggle: lock.isActive
                   ? () => setConfirmation('unlock')
                   : lock.toggle,
-              },
-              flashLights: () => {
-                setFlashCount((count) => count + 1);
-                controls.flashLights();
               },
             }}
             connection={status.connection}

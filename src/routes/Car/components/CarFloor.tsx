@@ -2,24 +2,28 @@ import { MeshReflectorMaterial } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, DataTexture, LinearFilter } from 'three';
 
+import { createFloorTexture } from '../utils/createFloorTexture';
+
 interface CarFloorProps {
   length: number;
   width: number;
 }
 
-/** A polished studio floor that mirrors the car and fades into the background. */
+/** A worn, polished garage floor that mirrors the car and fades into the dark. */
 export const CarFloor = ({ length, width }: CarFloorProps) => {
+  const floorTexture = useMemo(createFloorTexture, []);
   const fadeTexture = useMemo(createFadeTexture, []);
   const contactTexture = useMemo(createContactTexture, []);
   const grainTexture = useMemo(createGrainTexture, []);
 
   useEffect(
     () => () => {
+      floorTexture.dispose();
       fadeTexture.dispose();
       contactTexture.dispose();
       grainTexture.dispose();
     },
-    [contactTexture, fadeTexture, grainTexture]
+    [contactTexture, fadeTexture, floorTexture, grainTexture]
   );
 
   return (
@@ -30,12 +34,13 @@ export const CarFloor = ({ length, width }: CarFloorProps) => {
           transparent
           dithering
           depthWrite={false}
+          map={floorTexture}
           alphaMap={fadeTexture}
-          color="#34363d"
+          color="#575a62"
           roughness={0.8}
           resolution={1024}
           mirror={0.6}
-          mixStrength={1.7}
+          mixStrength={1.9}
           distortion={0.014}
           distortionMap={grainTexture}
         />
@@ -83,8 +88,8 @@ const createFadeTexture = () =>
       center
     );
     gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(0.4, '#d0d0d0');
-    gradient.addColorStop(0.75, '#303030');
+    gradient.addColorStop(0.45, '#e0e0e0');
+    gradient.addColorStop(0.75, '#505050');
     gradient.addColorStop(1, '#000000');
     context.fillStyle = gradient;
     context.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
@@ -114,8 +119,9 @@ const createGrainTexture = () => {
   return texture;
 };
 
-const GRAIN_SIZE = 512;
-const FLOOR_RADIUS = 1.7;
+const GRAIN_SIZE = 1024;
+// In car lengths: wide enough to run off both sides of the screen.
+const FLOOR_RADIUS = 2;
 const TEXTURE_SIZE = 512;
 const CONTACT_INSET = 0.12;
 // Keeps the blurred edge under the bodywork.
