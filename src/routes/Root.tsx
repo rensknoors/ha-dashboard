@@ -3,6 +3,8 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { SideBar } from '@/components/organisms/Sidebar/Sidebar';
 import { PartyBackdrop } from '@/party/PartyBackdrop';
 import { PartyOverlay } from '@/party/PartyOverlay';
+import { PartyPauseButton } from '@/party/PartyPauseButton';
+import { useResumePartyAfterSleep } from '@/party/partyPause';
 import { usePartyPhase } from '@/party/usePartyPhase';
 import { useTvDelay } from '@/party/useTvDelay';
 
@@ -11,6 +13,7 @@ import { ROUTES } from './routes';
 
 const Root = () => {
   useTvDelay();
+  useResumePartyAfterSleep();
   const { kind, level } = usePartyPhase();
   // The car has real controls, so that screen stays sober.
   const isCar = useLocation().pathname === ROUTES.CAR;
@@ -29,6 +32,7 @@ const Root = () => {
           <PersistentCar />
         </div>
       </div>
+      {!isCar && <PartyPauseButton />}
       <PartyOverlay />
     </>
   );

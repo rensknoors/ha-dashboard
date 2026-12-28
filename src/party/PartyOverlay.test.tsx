@@ -13,7 +13,7 @@ vi.mock('@hakit/core', () => ({
 vi.mock('./Fireworks', () => ({ default: () => null }));
 vi.mock('./partyClock', () => ({ syncWithTv: vi.fn() }));
 vi.mock('./usePartyPhase', () => ({
-  usePartyPhase: () => ({ kind: 'countdown', level: 5 }),
+  useScheduledPhase: () => ({ kind: 'countdown', level: 5 }),
   useSecondsToMidnight: () => 42,
 }));
 

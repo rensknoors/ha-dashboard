@@ -7,7 +7,7 @@ export type PartyPhase = {
 
 export const MIDNIGHT = new Date('2027-01-01T00:00:00');
 
-const SOBER: PartyPhase = { kind: 'sober', level: 0 };
+export const SOBER: PartyPhase = { kind: 'sober', level: 0 };
 
 /** Local times, in chronological order. Each phase lasts until the next one. */
 const SCHEDULE: { from: Date; phase: PartyPhase }[] = [

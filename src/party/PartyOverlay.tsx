@@ -4,13 +4,16 @@ import { MouseEvent, useEffect, useState } from 'react';
 import { FireworksShow, loadFireworks } from './FireworksShow';
 import { syncWithTv } from './partyClock';
 import { MIDNIGHT, PartyPhase } from './schedule';
-import { usePartyPhase, useSecondsToMidnight } from './usePartyPhase';
+import { useScheduledPhase, useSecondsToMidnight } from './usePartyPhase';
 
 const FINAL_SECONDS = 10;
 
-/** Takes over the screen around midnight. A tap brings the dashboard back. */
+/**
+ * Takes over the screen around midnight, also when the other effects are paused. A tap brings the
+ * dashboard back.
+ */
 export const PartyOverlay = () => {
-  const { kind } = usePartyPhase();
+  const { kind } = useScheduledPhase();
   const [dismissed, setDismissed] = useState<PartyPhase['kind']>();
 
   // Fetch the fireworks early, so midnight does not depend on the wifi.
