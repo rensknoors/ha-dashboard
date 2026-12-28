@@ -17,6 +17,8 @@ export default defineConfig({
     }),
   ],
   test: {
+    // Worktrees live in .claude/worktrees and bring their own copy of the tests.
+    dir: 'src',
     globals: true,
     environment: 'happy-dom',
   },
