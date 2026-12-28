@@ -4,7 +4,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 export const SceneLighting = () => (
   <>
     <directionalLight
-      position={[1.5, 8, -2.5]}
+      position={[0.8, 8, -0.4]}
       intensity={1.5}
       castShadow
       shadow-mapSize={[1024, 1024]}

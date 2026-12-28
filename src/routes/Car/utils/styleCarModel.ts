@@ -166,7 +166,7 @@ const MATERIAL_STYLES: Record<
   (material: MeshPhysicalMaterial) => void
 > = {
   [MATERIALS.body]: (material) => {
-    material.color = new Color('#dddfe0');
+    material.color = new Color('#d6d7d2');
     material.metalness = 0;
     material.metalnessMap = null;
     material.clearcoat = 1;
@@ -177,6 +177,8 @@ const MATERIAL_STYLES: Record<
   },
   [MATERIALS.glass]: (material) => {
     material.color = new Color('#050608');
+    // A little haze, or a black interior turns the windows into black holes.
+    material.emissive = new Color('#282929');
     material.map = null;
     material.opacity = 0.35;
     material.metalness = 0;
@@ -192,7 +194,7 @@ const MATERIAL_STYLES: Record<
   },
   [MATERIALS.wheels]: (material) => {
     // The texture is near black, which would swallow the spokes and tyres.
-    material.color = new Color(2.4, 2.35, 2.25);
+    material.color = new Color(3.9, 3.95, 3.8);
   },
   [MATERIALS.interior]: (material) => {
     material.metalness = 0;

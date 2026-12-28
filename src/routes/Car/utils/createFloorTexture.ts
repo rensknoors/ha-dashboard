@@ -109,12 +109,12 @@ const createRandom = (seed: number): Random => {
   };
 };
 
-const SIZE = 2048;
+const SIZE = 1024;
 const CLOUDS: Clouds[] = [
-  { columns: 9, rows: 12, opacity: 0.32 },
-  { columns: 28, rows: 40, opacity: 0.28 },
-  { columns: 110, rows: 170, opacity: 0.28 },
-  { columns: 520, rows: 800, opacity: 0.28 },
+  { columns: 5, rows: 6, opacity: 0.32 },
+  { columns: 14, rows: 20, opacity: 0.28 },
+  { columns: 55, rows: 85, opacity: 0.28 },
+  { columns: 260, rows: 400, opacity: 0.28 },
 ];
-const SCUFF_COUNT = 2600;
-const SPECK_COUNT = 1800;
+const SCUFF_COUNT = 650;
+const SPECK_COUNT = 450;

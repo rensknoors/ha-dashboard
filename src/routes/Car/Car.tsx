@@ -22,7 +22,9 @@ const Car = () => {
 
   return (
     <div className="relative h-full w-full">
-      <div className="fixed inset-0 bg-[radial-gradient(ellipse_45%_60%_at_60%_15%,#232427,#17181a)]">
+      <div className="fixed inset-0 bg-[#161718]">
+        {/* A faint beam of light that falls on the car from the upper left. */}
+        <div className="absolute inset-0 bg-[conic-gradient(from_136deg_at_28%_-85%,transparent,rgb(226_232_255/6.5%)_14deg,rgb(226_232_255/6%)_21deg,transparent_45deg)] mask-linear-[to_bottom,black_25%,transparent_60%]" />
         <div
           className={clsx(
             'absolute inset-0 transition-opacity duration-1000',
@@ -53,7 +55,7 @@ const Car = () => {
           </SceneErrorBoundary>
         </div>
         {/* The floor fades out towards the controls. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-[#17181a] from-35% to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-[#161718] from-35% to-transparent" />
       </div>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-6">

@@ -9,7 +9,7 @@ interface CarFloorProps {
   width: number;
 }
 
-/** A worn, polished garage floor that mirrors the car and fades into the dark. */
+/** A pool of light on a worn, polished garage floor that mirrors the car. */
 export const CarFloor = ({ length, width }: CarFloorProps) => {
   const floorTexture = useMemo(createFloorTexture, []);
   const fadeTexture = useMemo(createFadeTexture, []);
@@ -36,7 +36,7 @@ export const CarFloor = ({ length, width }: CarFloorProps) => {
           depthWrite={false}
           map={floorTexture}
           alphaMap={fadeTexture}
-          color="#575a62"
+          color="#5b5e65"
           roughness={0.8}
           resolution={1024}
           mirror={0.6}
@@ -87,10 +87,12 @@ const createFadeTexture = () =>
       center,
       center
     );
-    gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(0.45, '#e0e0e0');
-    gradient.addColorStop(0.75, '#505050');
-    gradient.addColorStop(1, '#000000');
+    POOL_FALLOFF.forEach(([distance, strength]) =>
+      gradient.addColorStop(
+        distance,
+        `rgb(${strength} ${strength} ${strength})`
+      )
+    );
     context.fillStyle = gradient;
     context.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
   });
@@ -119,10 +121,21 @@ const createGrainTexture = () => {
   return texture;
 };
 
-const GRAIN_SIZE = 1024;
-// In car lengths: wide enough to run off both sides of the screen.
-const FLOOR_RADIUS = 2;
+const GRAIN_SIZE = 512;
+// In car lengths, so the light only just reaches past the car.
+const FLOOR_RADIUS = 1.22;
+// Distance from the center against strength, measured from the Tesla app.
+const POOL_FALLOFF = [
+  [0, 255],
+  [0.34, 250],
+  [0.41, 230],
+  [0.54, 155],
+  [0.67, 74],
+  [0.8, 22],
+  [0.9, 5],
+  [1, 0],
+] as const;
 const TEXTURE_SIZE = 512;
-const CONTACT_INSET = 0.12;
+const CONTACT_INSET = 0.08;
 // Keeps the blurred edge under the bodywork.
 const CONTACT_PADDING = 0.94 / (1 - CONTACT_INSET * 2);
