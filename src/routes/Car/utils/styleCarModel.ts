@@ -10,7 +10,6 @@ import {
   OneMinusSrcAlphaFactor,
 } from 'three';
 
-import { addFloorBounce } from './addFloorBounce';
 import {
   RegionMaterial,
   UvRegion,
@@ -19,6 +18,7 @@ import {
 import { blackenInterior } from './blackenInterior';
 import { createLicensePlateTexture } from './createLicensePlateTexture';
 import { createLogoMask } from './createLogoMask';
+import { shadePaint } from './shadePaint';
 import { styleWheels } from './styleWheels';
 
 interface StyleCarModelOptions {
@@ -217,7 +217,7 @@ const MATERIAL_STYLES: Record<
     material.specularIntensity = 0.3;
     // White paint gets the clearcoat, the black trim in the same map does not.
     material.clearcoatMap = material.map;
-    addFloorBounce(material);
+    shadePaint(material);
   },
   [MATERIALS.glass]: (material) => {
     material.color = new Color('#050608');
