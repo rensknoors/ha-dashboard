@@ -48,4 +48,4 @@ export const PersistentCar = () => {
 };
 
 // Leaves the first screen the time to load and settle.
-const WARM_UP_DELAY_MS = 4000;
+const WARM_UP_DELAY_MS = 1500;
