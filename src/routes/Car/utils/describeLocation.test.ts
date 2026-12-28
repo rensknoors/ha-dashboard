@@ -21,9 +21,9 @@ describe('describeLocation', () => {
     );
   });
 
-  it('should name a known place', () => {
+  it('should only name a known place', () => {
     expect(describeLocation({ zone: 'Werk', position: far, home })).toBe(
-      'Werk · 22 km van huis'
+      'Werk'
     );
   });
 

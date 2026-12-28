@@ -12,7 +12,7 @@ interface Location {
   home: Coordinates | null;
 }
 
-/** "Thuis", "Werk · 23 km van huis" or "4,2 km van huis". */
+/** "Thuis", the name of a known place, or else "4,2 km van huis". */
 export const describeLocation = ({ zone, position, home }: Location) => {
   if (zone === 'home') {
     return 'Thuis';
@@ -20,12 +20,12 @@ export const describeLocation = ({ zone, position, home }: Location) => {
   if (zone === 'unavailable' || zone === 'unknown') {
     return 'Onbekend';
   }
-  const name = zone === 'not_home' ? null : zone;
-  const distance =
-    position && home
-      ? `${formatDistance(getDistanceKm(position, home))}`
-      : null;
-  return [name, distance].filter(Boolean).join(' · ') || 'Niet thuis';
+  if (zone !== 'not_home') {
+    return zone;
+  }
+  return position && home
+    ? formatDistance(getDistanceKm(position, home))
+    : 'Niet thuis';
 };
 
 const formatDistance = (km: number) =>

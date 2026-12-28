@@ -1,4 +1,3 @@
-import { clsx } from 'clsx';
 import { useState } from 'react';
 import { PiCaretRightBold, PiClock } from 'react-icons/pi';
 
@@ -77,23 +76,13 @@ export const ChargePlanDetails = ({ isActive }: ChargePlanDetailsProps) => {
 
 const PlanHint = ({ plan }: { plan: ChargePlan }) => {
   const levels = describeLevels(plan);
-  const blocker = getBlocker(plan);
+  const needsCable = plan.isHome && !plan.isPluggedIn;
   return (
     <span className="text-mist-muted flex gap-3 pl-5.5 text-xs">
       {levels ? <span>{levels}</span> : null}
-      {blocker ? (
-        <span className={clsx(plan.isHome && 'text-sun')}>{blocker}</span>
-      ) : null}
+      {needsCable ? <span className="text-sun">kabel los</span> : null}
     </span>
   );
-};
-
-/** Why the car would not charge if the window started now. */
-const getBlocker = ({ isHome, isPluggedIn }: ChargePlan) => {
-  if (!isHome) {
-    return 'niet thuis';
-  }
-  return isPluggedIn ? null : 'kabel los';
 };
 
 const describeNoWindow = ({ batteryLevel, targetLevel }: ChargePlan) =>
