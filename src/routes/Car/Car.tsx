@@ -73,7 +73,6 @@ const Car = () => {
                   : lock.toggle,
               },
             }}
-            connection={status.connection}
           />
         </div>
       </div>

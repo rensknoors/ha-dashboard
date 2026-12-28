@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { ReactElement } from 'react';
 import { PiPowerBold, PiSpinnerGapBold } from 'react-icons/pi';
 
-import { CarConnection, CarControls } from '../types';
+import { CarControls } from '../types';
 import {
   DefrostIcon,
   FanIcon,
@@ -13,21 +13,18 @@ import {
 
 interface QuickControlsProps {
   controls: CarControls;
-  connection: CarConnection;
 }
 
-export const QuickControls = ({ controls, connection }: QuickControlsProps) => {
+export const QuickControls = ({ controls }: QuickControlsProps) => {
   const { lock, climate, defrost, sentry } = controls;
 
   return (
     <div className="flex items-center gap-8">
-      {connection === 'asleep' ? (
-        <ControlButton
-          icon={<PiPowerBold className="size-8" />}
-          label="Wekken"
-          onClick={controls.wake}
-        />
-      ) : null}
+      <ControlButton
+        icon={<PiPowerBold className="size-8" />}
+        label="Wekken"
+        onClick={controls.wake}
+      />
       <ControlButton
         icon={<LockIcon isLocked={lock.isActive} />}
         label={lock.isActive ? 'Ontgrendelen' : 'Vergrendelen'}
