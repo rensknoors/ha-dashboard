@@ -1,4 +1,4 @@
-import { EntityName, useEntity } from '@hakit/core';
+import { useEntity } from '@hakit/core';
 import { useMemo } from 'react';
 
 import { parseNumber } from '@/utils/parseNumber';
@@ -8,12 +8,6 @@ import { useIsStale } from './useIsStale';
 import { useOptimisticState } from './useOptimisticState';
 import { getChargeState } from './utils/getChargeState';
 import { getDrivingSpeed } from './utils/getDrivingSpeed';
-
-// Disabled by default in Home Assistant, and then also missing from the types
-// that every build takes from it.
-const GEAR = 'sensor.tesla_model_3_shift_state' as EntityName;
-const SPEED = 'sensor.tesla_model_3_speed' as EntityName;
-const OPTIONAL = { returnNullIfNotFound: true } as const;
 
 const UNAVAILABLE_STATES = new Set(['unavailable', 'unknown']);
 
@@ -66,8 +60,8 @@ export const useCarState = (): CarState => {
     'sensor.tesla_model_3_inside_temperature'
   );
 
-  const gear = useEntity(GEAR, OPTIONAL);
-  const speed = useEntity(SPEED, OPTIONAL);
+  const gear = useEntity('sensor.shift_state');
+  const speed = useEntity('sensor.speed');
   const location = useEntity('device_tracker.tesla_model_3_location');
 
   const frontLeftDoor = useEntity(
@@ -134,7 +128,7 @@ export const useCarState = (): CarState => {
   );
   const drivingSpeed =
     connection.state === 'on' && !isStale
-      ? getDrivingSpeed({ gear: gear?.state, speed: speed?.state })
+      ? getDrivingSpeed({ gear: gear.state, speed: speed.state })
       : null;
 
   const status = useMemo(

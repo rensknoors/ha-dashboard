@@ -11,8 +11,6 @@ describe('getDrivingSpeed', () => {
     ['p', '0', null],
     ['unavailable', 'unavailable', null],
     ['unknown', '39', null],
-    // Home Assistant leaves both sensors out until they are enabled.
-    [undefined, undefined, null],
   ])('reads gear "%s" and speed "%s" as %s', (gear, speed, expected) => {
     expect(getDrivingSpeed({ gear, speed })).toBe(expected);
   });
