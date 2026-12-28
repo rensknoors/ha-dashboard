@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   AnimationAction,
   AnimationClip,
@@ -43,6 +43,7 @@ interface TeslaModelProps {
   parts: Record<AnimatedPart, PartState>;
   hotspots: Record<HotspotPart, CarHotspotState>;
   chargeState: ChargeState;
+  /** Called once the car is on the screen. */
   onReady: () => void;
 }
 
@@ -100,11 +101,19 @@ export const TeslaModel = ({
 
   useEffect(() => {
     invalidate();
-    onReady();
     return () => {
       mixer.stopAllAction();
     };
-  }, [invalidate, mixer, onReady]);
+  }, [invalidate, mixer]);
+
+  const isDrawn = useRef(false);
+  useFrame(() => {
+    if (!isDrawn.current) {
+      isDrawn.current = true;
+      // This runs just before the first frame, which takes long to draw.
+      requestAnimationFrame(onReady);
+    }
+  });
 
   useFrame((_, delta) => {
     mixer.update(Math.min(delta, MAX_FRAME_DELTA));

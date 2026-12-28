@@ -11,7 +11,12 @@ import { useCarState } from './useCarState';
 
 type Confirmation = 'unlock' | 'openFrunk';
 
-const Car = () => {
+interface CarProps {
+  /** Off while another screen is open; the scene then waits, ready to show. */
+  isActive: boolean;
+}
+
+const Car = ({ isActive }: CarProps) => {
   const { status, parts, hotspots, controls } = useCarState();
   const [isModelReady, setIsModelReady] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -33,6 +38,7 @@ const Car = () => {
         >
           <SceneErrorBoundary>
             <CarScene
+              isActive={isActive || !isModelReady}
               view={
                 status.chargeState === 'unplugged' ? 'overview' : 'chargePort'
               }
@@ -78,7 +84,7 @@ const Car = () => {
       </div>
 
       <ConfirmDialog
-        open={confirmation === 'unlock'}
+        open={isActive && confirmation === 'unlock'}
         title="Auto ontgrendelen?"
         description="Alle deuren gaan van het slot."
         confirmLabel="Ontgrendelen"
@@ -86,7 +92,7 @@ const Car = () => {
         onClose={closeConfirmation}
       />
       <ConfirmDialog
-        open={confirmation === 'openFrunk'}
+        open={isActive && confirmation === 'openFrunk'}
         title="Frunk openen?"
         description="De frunk kun je alleen met de hand weer sluiten."
         confirmLabel="Openen"

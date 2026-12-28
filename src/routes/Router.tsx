@@ -28,11 +28,9 @@ const router = createBrowserRouter([
         element: <Weather />,
       },
       {
+        // Root renders this screen, as it stays alive between visits.
         path: ROUTES.CAR,
-        lazy: async () => {
-          const { Car } = await import('./Car/Car');
-          return { Component: Car };
-        },
+        element: null,
       },
       {
         path: ROUTES.REMINDERS,
