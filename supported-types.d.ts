@@ -4617,6 +4617,8 @@ declare module "@hakit/core" {
       | "binary_sensor.tesla_model_3_status"
       | "binary_sensor.tesla_model_3_charge_cable"
       | "binary_sensor.tesla_model_3_user_present"
+      | "sensor.shift_state"
+      | "sensor.speed"
       | "binary_sensor.tesla_model_3_front_driver_window"
       | "binary_sensor.tesla_model_3_front_passenger_window"
       | "binary_sensor.tesla_model_3_rear_driver_window"
