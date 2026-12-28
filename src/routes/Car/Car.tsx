@@ -80,7 +80,7 @@ const Car = ({ isActive }: CarProps) => {
 
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-6">
         <div className="pointer-events-auto self-start">
-          <StatusPanel status={status} isLocked={lock.isActive}>
+          <StatusPanel status={status}>
             <CarLocation />
             <ChargePlanDetails isActive={isActive} />
           </StatusPanel>

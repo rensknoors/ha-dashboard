@@ -2,8 +2,6 @@ import { clsx } from 'clsx';
 import { ReactNode } from 'react';
 import {
   PiLightningFill,
-  PiLockSimple,
-  PiLockSimpleOpen,
   PiPlugFill,
   PiSteeringWheelFill,
 } from 'react-icons/pi';
@@ -16,16 +14,11 @@ import { CarConnection, CarStatus } from '../types';
 
 interface StatusPanelProps {
   status: CarStatus;
-  isLocked: boolean;
   /** Extra rows below the car's own status. */
   children?: ReactNode;
 }
 
-export const StatusPanel = ({
-  status,
-  isLocked,
-  children,
-}: StatusPanelProps) => (
+export const StatusPanel = ({ status, children }: StatusPanelProps) => (
   <Card className="bg-surface/70 flex w-70 flex-col gap-5 backdrop-blur-md">
     <div className="flex items-center justify-between">
       <h1 className="text-xl font-semibold tracking-tight">Model 3</h1>
@@ -34,29 +27,14 @@ export const StatusPanel = ({
 
     <BatteryStatus status={status} />
 
-    <div className="grid grid-cols-3 gap-3 text-sm">
-      <Stat
-        label="Slot"
-        value={
-          <span className="flex items-center gap-1">
-            {isLocked ? (
-              <PiLockSimple size={14} />
-            ) : (
-              <PiLockSimpleOpen size={14} />
-            )}
-            {isLocked ? 'Dicht' : 'Open'}
-          </span>
-        }
-      />
-      <Stat
-        label="Binnen"
-        value={formatTemperature(status.insideTemperature)}
-      />
-      <Stat
-        label="Buiten"
-        value={formatTemperature(status.outsideTemperature)}
-      />
-    </div>
+    <Stat
+      label="Binnen"
+      value={
+        <span className="text-sm">
+          {formatTemperature(status.insideTemperature)}
+        </span>
+      }
+    />
 
     {children}
   </Card>

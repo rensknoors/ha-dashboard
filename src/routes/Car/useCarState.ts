@@ -65,9 +65,6 @@ export const useCarState = (): CarState => {
   const insideTemperature = useEntity(
     'sensor.tesla_model_3_inside_temperature'
   );
-  const outsideTemperature = useEntity(
-    'sensor.tesla_model_3_outside_temperature'
-  );
 
   const gear = useEntity(GEAR, OPTIONAL);
   const speed = useEntity(SPEED, OPTIONAL);
@@ -149,7 +146,6 @@ export const useCarState = (): CarState => {
       chargerPower: isCharging ? parseNumber(chargerPower.state) : null,
       fullyChargedAt: isCharging ? parseTimestamp(timeToFull.state) : null,
       insideTemperature: parseNumber(insideTemperature.state),
-      outsideTemperature: parseNumber(outsideTemperature.state),
       drivingSpeed,
       updatedAt: parseTimestamp(location.last_updated),
     }),
@@ -162,7 +158,6 @@ export const useCarState = (): CarState => {
       insideTemperature.state,
       isCharging,
       location.last_updated,
-      outsideTemperature.state,
       range.state,
       timeToFull.state,
     ]
