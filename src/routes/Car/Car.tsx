@@ -27,6 +27,12 @@ const Car = ({ isActive }: CarProps) => {
   const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
   const { lock } = controls;
+  const isDriving = status.drivingSpeed !== null;
+
+  // The car left while the question was still open.
+  if (isDriving && confirmation) {
+    setConfirmation(null);
+  }
 
   return (
     <div className="relative h-full w-full">
@@ -35,7 +41,7 @@ const Car = ({ isActive }: CarProps) => {
         <div
           className={clsx(
             'absolute inset-0 transition-opacity duration-1000',
-            status.drivingSpeed === null ? 'opacity-100' : 'opacity-0',
+            isDriving ? 'opacity-0' : 'opacity-100',
             'bg-[conic-gradient(from_136deg_at_28%_-85%,transparent,rgb(226_232_255/6.5%)_14deg,rgb(226_232_255/6%)_21deg,transparent_45deg)] mask-linear-[to_bottom,black_25%,transparent_60%]'
           )}
         />
@@ -81,6 +87,7 @@ const Car = ({ isActive }: CarProps) => {
         </div>
         <div className="pointer-events-auto self-center">
           <QuickControls
+            isDisabled={isDriving}
             controls={{
               ...controls,
               lock: {
