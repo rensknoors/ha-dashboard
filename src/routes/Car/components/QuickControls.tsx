@@ -108,7 +108,7 @@ const ControlButton = ({
       className={clsx(
         'flex size-12 items-center justify-center rounded-2xl transition-colors duration-200 group-active:scale-95',
         'group-focus-visible:ring-mist/40 group-focus-visible:ring-2',
-        isActive ? 'bg-nav-active text-canvas' : 'bg-surface-elevated text-mist'
+        isActive ? 'bg-nav-active text-canvas' : 'text-mist bg-white/8'
       )}
     >
       {isPending ? (

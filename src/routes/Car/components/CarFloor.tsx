@@ -1,53 +1,78 @@
+import { MeshReflectorMaterial } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { CanvasTexture, DataTexture, LinearFilter } from 'three';
 
 interface CarFloorProps {
   length: number;
   width: number;
 }
 
+/** A polished studio floor that mirrors the car and fades into the background. */
 export const CarFloor = ({ length, width }: CarFloorProps) => {
-  const glowTexture = useMemo(createGlowTexture, []);
-  const shadowTexture = useMemo(createShadowTexture, []);
+  const fadeTexture = useMemo(createFadeTexture, []);
+  const contactTexture = useMemo(createContactTexture, []);
+  const grainTexture = useMemo(createGrainTexture, []);
 
   useEffect(
     () => () => {
-      glowTexture.dispose();
-      shadowTexture.dispose();
+      fadeTexture.dispose();
+      contactTexture.dispose();
+      grainTexture.dispose();
     },
-    [glowTexture, shadowTexture]
+    [contactTexture, fadeTexture, grainTexture]
   );
 
   return (
     <group rotation-x={-Math.PI / 2}>
-      <mesh position-z={0.001}>
-        <circleGeometry args={[GLOW_RADIUS, 64]} />
-        <meshBasicMaterial map={glowTexture} transparent depthWrite={false} />
-      </mesh>
-      <mesh position-z={0.002}>
-        <planeGeometry
-          args={[width * SHADOW_PADDING, length * SHADOW_PADDING]}
+      <mesh receiveShadow>
+        <circleGeometry args={[length * FLOOR_RADIUS, 64]} />
+        <MeshReflectorMaterial
+          transparent
+          dithering
+          depthWrite={false}
+          alphaMap={fadeTexture}
+          color="#34363d"
+          roughness={0.8}
+          resolution={1024}
+          mirror={0.6}
+          mixStrength={1.7}
+          distortion={0.014}
+          distortionMap={grainTexture}
         />
-        <meshBasicMaterial map={shadowTexture} transparent depthWrite={false} />
+      </mesh>
+      {/* The key light cannot darken the gap under the car, so this does. */}
+      <mesh position-z={0.004} renderOrder={1}>
+        <planeGeometry
+          args={[width * CONTACT_PADDING, length * CONTACT_PADDING]}
+        />
+        <meshBasicMaterial
+          transparent
+          depthWrite={false}
+          alphaMap={contactTexture}
+          color="#000000"
+        />
       </mesh>
     </group>
   );
 };
 
-const createTexture = (draw: (context: CanvasRenderingContext2D) => void) => {
+// Alpha maps read the green channel, so these are drawn in white on black.
+const createAlphaTexture = (
+  draw: (context: CanvasRenderingContext2D) => void
+) => {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = TEXTURE_SIZE;
   const context = canvas.getContext('2d');
   if (context) {
+    context.fillStyle = '#000000';
+    context.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
     draw(context);
   }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
+  return new CanvasTexture(canvas);
 };
 
-const createGlowTexture = () =>
-  createTexture((context) => {
+const createFadeTexture = () =>
+  createAlphaTexture((context) => {
     const center = TEXTURE_SIZE / 2;
     const gradient = context.createRadialGradient(
       center,
@@ -57,25 +82,41 @@ const createGlowTexture = () =>
       center,
       center
     );
-    gradient.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-    gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.05)');
-    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    gradient.addColorStop(0, '#ffffff');
+    gradient.addColorStop(0.4, '#d0d0d0');
+    gradient.addColorStop(0.75, '#303030');
+    gradient.addColorStop(1, '#000000');
     context.fillStyle = gradient;
     context.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
   });
 
-const createShadowTexture = () =>
-  createTexture((context) => {
-    const inset = TEXTURE_SIZE * SHADOW_INSET;
+const createContactTexture = () =>
+  createAlphaTexture((context) => {
+    const inset = TEXTURE_SIZE * CONTACT_INSET;
     const size = TEXTURE_SIZE - inset * 2;
-    context.filter = `blur(${inset / 2}px)`;
-    context.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    context.filter = `blur(${inset / 3}px)`;
+    context.fillStyle = '#d8d8d8';
     context.beginPath();
-    context.roundRect(inset, inset, size, size, size * 0.25);
+    context.roundRect(inset, inset, size, size, size * 0.12);
     context.fill();
   });
 
-const GLOW_RADIUS = 3.6;
-const TEXTURE_SIZE = 256;
-const SHADOW_INSET = 0.12;
-const SHADOW_PADDING = 1 / (1 - SHADOW_INSET * 2);
+// Fine noise that breaks up the mirror image, like polished concrete does.
+const createGrainTexture = () => {
+  const size = GRAIN_SIZE * GRAIN_SIZE;
+  const pixels = new Uint8Array(size * 4);
+  for (let i = 0; i < size; i += 1) {
+    pixels.fill(Math.random() * 255, i * 4, i * 4 + 4);
+  }
+  const texture = new DataTexture(pixels, GRAIN_SIZE, GRAIN_SIZE);
+  texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+const GRAIN_SIZE = 512;
+const FLOOR_RADIUS = 1.7;
+const TEXTURE_SIZE = 512;
+const CONTACT_INSET = 0.12;
+// Keeps the blurred edge under the bodywork.
+const CONTACT_PADDING = 0.94 / (1 - CONTACT_INSET * 2);

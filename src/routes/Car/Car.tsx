@@ -2,20 +2,28 @@ import { clsx } from 'clsx';
 import { Suspense, useCallback, useState } from 'react';
 
 import { CarScene } from './components/CarScene';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { QuickControls } from './components/QuickControls';
 import { SceneErrorBoundary } from './components/SceneErrorBoundary';
 import { StatusPanel } from './components/StatusPanel';
 import { TeslaModel } from './components/TeslaModel';
 import { useCarState } from './useCarState';
 
+type Confirmation = 'unlock' | 'openFrunk';
+
 const Car = () => {
   const { status, parts, hotspots, controls } = useCarState();
   const [isModelReady, setIsModelReady] = useState(false);
+  const [flashCount, setFlashCount] = useState(0);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const handleReady = useCallback(() => setIsModelReady(true), []);
+  const closeConfirmation = useCallback(() => setConfirmation(null), []);
+
+  const { lock } = controls;
 
   return (
     <div className="relative h-full w-full">
-      <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_60%_55%,var(--color-surface-elevated),var(--color-canvas)_70%)]">
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_60%_70%_at_58%_30%,#2b2c33,#17181b_60%,var(--color-canvas))]">
         <div
           className={clsx(
             'absolute inset-0 transition-opacity duration-1000',
@@ -23,11 +31,19 @@ const Car = () => {
           )}
         >
           <SceneErrorBoundary>
-            <CarScene>
+            <CarScene view={status.isCharging ? 'chargePort' : 'overview'}>
               <Suspense fallback={null}>
                 <TeslaModel
                   parts={parts}
-                  hotspots={hotspots}
+                  hotspots={{
+                    ...hotspots,
+                    frunk: {
+                      ...hotspots.frunk,
+                      toggle: () => setConfirmation('openFrunk'),
+                    },
+                  }}
+                  isCharging={status.isCharging}
+                  flashCount={flashCount}
                   onReady={handleReady}
                 />
               </Suspense>
@@ -38,12 +54,44 @@ const Car = () => {
 
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-6">
         <div className="pointer-events-auto self-start">
-          <StatusPanel status={status} isLocked={controls.lock.isActive} />
+          <StatusPanel status={status} isLocked={lock.isActive} />
         </div>
         <div className="pointer-events-auto self-center">
-          <QuickControls controls={controls} connection={status.connection} />
+          <QuickControls
+            controls={{
+              ...controls,
+              lock: {
+                ...lock,
+                toggle: lock.isActive
+                  ? () => setConfirmation('unlock')
+                  : lock.toggle,
+              },
+              flashLights: () => {
+                setFlashCount((count) => count + 1);
+                controls.flashLights();
+              },
+            }}
+            connection={status.connection}
+          />
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmation === 'unlock'}
+        title="Auto ontgrendelen?"
+        description="Alle deuren gaan van het slot."
+        confirmLabel="Ontgrendelen"
+        onConfirm={lock.toggle}
+        onClose={closeConfirmation}
+      />
+      <ConfirmDialog
+        open={confirmation === 'openFrunk'}
+        title="Frunk openen?"
+        description="De frunk kun je alleen met de hand weer sluiten."
+        confirmLabel="Openen"
+        onConfirm={hotspots.frunk.toggle}
+        onClose={closeConfirmation}
+      />
     </div>
   );
 };

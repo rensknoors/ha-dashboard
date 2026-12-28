@@ -1,6 +1,6 @@
 import { Box3, Group, Object3D, Quaternion, Vector3 } from 'three';
 
-const getLocalBox = (root: Object3D, target: Object3D) => {
+export const getLocalBox = (root: Object3D, target: Object3D) => {
   root.updateWorldMatrix(true, true);
   const box = new Box3().setFromObject(target);
   return box.applyMatrix4(root.matrixWorld.clone().invert());
