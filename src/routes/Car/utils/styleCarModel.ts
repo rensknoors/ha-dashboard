@@ -18,6 +18,7 @@ import {
 import { blackenInterior } from './blackenInterior';
 import { createLicensePlateTexture } from './createLicensePlateTexture';
 import { createLogoMask } from './createLogoMask';
+import { dullWheelCaps } from './dullWheelCaps';
 
 interface StyleCarModelOptions {
   licensePlate: string;
@@ -195,6 +196,7 @@ const MATERIAL_STYLES: Record<
   [MATERIALS.wheels]: (material) => {
     // The texture is near black, which would swallow the spokes and tyres.
     material.color = new Color(3.9, 3.95, 3.8);
+    dullWheelCaps(material);
   },
   [MATERIALS.interior]: (material) => {
     material.metalness = 0;
