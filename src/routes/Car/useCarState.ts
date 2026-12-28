@@ -1,13 +1,24 @@
-import { useEntity } from '@hakit/core';
+import { EntityName, useEntity } from '@hakit/core';
 import { useMemo } from 'react';
 
 import { parseNumber } from '@/utils/parseNumber';
 
 import { CarConnection, CarState, CarToggle, PartState } from './types';
+import { useIsStale } from './useIsStale';
 import { useOptimisticState } from './useOptimisticState';
 import { getChargeState } from './utils/getChargeState';
+import { getDrivingSpeed } from './utils/getDrivingSpeed';
+
+// Disabled by default in Home Assistant, and then also missing from the types
+// that every build takes from it.
+const GEAR = 'sensor.tesla_model_3_shift_state' as EntityName;
+const SPEED = 'sensor.tesla_model_3_speed' as EntityName;
+const OPTIONAL = { returnNullIfNotFound: true } as const;
 
 const UNAVAILABLE_STATES = new Set(['unavailable', 'unknown']);
+
+/** Well over the usual 5 minutes between two refreshes of the car. */
+const MAX_DRIVING_AGE_MS = 30 * 60_000;
 
 const getConnection = (state: string): CarConnection => {
   if (UNAVAILABLE_STATES.has(state)) {
@@ -54,9 +65,10 @@ export const useCarState = (): CarState => {
   const insideTemperature = useEntity(
     'sensor.tesla_model_3_inside_temperature'
   );
-  const outsideTemperature = useEntity(
-    'sensor.tesla_model_3_outside_temperature'
-  );
+
+  const gear = useEntity(GEAR, OPTIONAL);
+  const speed = useEntity(SPEED, OPTIONAL);
+  const location = useEntity('device_tracker.tesla_model_3_location');
 
   const frontLeftDoor = useEntity(
     'binary_sensor.tesla_model_3_front_driver_door'
@@ -115,6 +127,15 @@ export const useCarState = (): CarState => {
     cable: chargeCable.state,
   });
   const isCharging = chargeState === 'charging';
+  // The last gear stays around when the car falls asleep or is not refreshed.
+  const isStale = useIsStale(
+    parseTimestamp(location.last_updated),
+    MAX_DRIVING_AGE_MS
+  );
+  const drivingSpeed =
+    connection.state === 'on' && !isStale
+      ? getDrivingSpeed({ gear: gear?.state, speed: speed?.state })
+      : null;
 
   const status = useMemo(
     () => ({
@@ -125,16 +146,18 @@ export const useCarState = (): CarState => {
       chargerPower: isCharging ? parseNumber(chargerPower.state) : null,
       fullyChargedAt: isCharging ? parseTimestamp(timeToFull.state) : null,
       insideTemperature: parseNumber(insideTemperature.state),
-      outsideTemperature: parseNumber(outsideTemperature.state),
+      drivingSpeed,
+      updatedAt: parseTimestamp(location.last_updated),
     }),
     [
       batteryLevel.state,
       chargeState,
       chargerPower.state,
       connection.state,
+      drivingSpeed,
       insideTemperature.state,
       isCharging,
-      outsideTemperature.state,
+      location.last_updated,
       range.state,
       timeToFull.state,
     ]

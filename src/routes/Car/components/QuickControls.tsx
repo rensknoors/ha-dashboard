@@ -13,13 +13,18 @@ import {
 
 interface QuickControlsProps {
   controls: CarControls;
+  isDisabled: boolean;
 }
 
-export const QuickControls = ({ controls }: QuickControlsProps) => {
+export const QuickControls = ({ controls, isDisabled }: QuickControlsProps) => {
   const { lock, climate, defrost, sentry } = controls;
 
   return (
-    <div className="flex items-center gap-8">
+    <fieldset
+      disabled={isDisabled}
+      aria-label="Bediening"
+      className="flex items-center gap-8 transition-opacity duration-500 disabled:opacity-30"
+    >
       <ControlButton
         icon={<PiPowerBold className="size-8" />}
         label="Wekken"
@@ -62,7 +67,7 @@ export const QuickControls = ({ controls }: QuickControlsProps) => {
         label="Scheet"
         onClick={controls.playFart}
       />
-    </div>
+    </fieldset>
   );
 };
 

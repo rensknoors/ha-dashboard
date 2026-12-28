@@ -1,7 +1,7 @@
 import { CameraControls, CameraControlsImpl } from '@react-three/drei';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { NeutralToneMapping } from 'three';
+import { MathUtils, NeutralToneMapping, PerspectiveCamera } from 'three';
 
 import { usePageVisible } from '../usePageVisible';
 import { SceneLighting } from './SceneLighting';
@@ -26,7 +26,7 @@ export const CarScene = ({ isActive, view, children }: CarSceneProps) => {
       frameloop={isPageVisible && isActive ? 'demand' : 'never'}
       shadows="percentage"
       gl={{ antialias: true, toneMapping: NeutralToneMapping }}
-      camera={{ fov: CAMERA_FOV, position: INTRO_POSITION }}
+      camera={{ fov: VIEW_FOVS.overview, position: INTRO_POSITION }}
     >
       <ContextLossGuard onLost={rebuild} />
       <SceneLighting />
@@ -95,9 +95,22 @@ const CarCameraControls = ({ view }: { view: CarView }) => {
     return clearResetTimer;
   }, [clearResetTimer, moveHome]);
 
+  useFrame(({ camera }, delta) => {
+    const fov = VIEW_FOVS[view];
+    if (!(camera instanceof PerspectiveCamera) || camera.fov === fov) {
+      return;
+    }
+    const next = MathUtils.damp(camera.fov, fov, FOV_SPEED, delta);
+    camera.fov = Math.abs(next - fov) < 0.01 ? fov : next;
+    camera.updateProjectionMatrix();
+    invalidate();
+  });
+
   return (
     <CameraControls
       ref={controlsRef}
+      // The road only looks right from the front.
+      enabled={view !== 'driving'}
       makeDefault
       smoothTime={0.6}
       minPolarAngle={MIN_POLAR_ANGLE}
@@ -119,17 +132,24 @@ const CarCameraControls = ({ view }: { view: CarView }) => {
   );
 };
 
-type CarView = 'overview' | 'chargePort';
+export type CarView = 'overview' | 'chargePort' | 'driving';
 type Vec3 = [number, number, number];
 
-const CAMERA_FOV = 30;
 const TARGET: Vec3 = [0, 0.25, 0];
 const VIEW_POSITIONS: Record<CarView, Vec3> = {
   overview: [6.2, 3.3, 5.8],
   chargePort: [6.6, 2.5, -5.3],
+  driving: [18.1, 11, 13.3],
+};
+/** From afar through a long lens, so the car and the road look parallel. */
+const VIEW_FOVS: Record<CarView, number> = {
+  overview: 30,
+  chargePort: 30,
+  driving: 14,
 };
 const INTRO_POSITION: Vec3 = [10, 5, 10];
 const FOCAL_OFFSET: Vec3 = [-1.1, -0.15, 0];
 const MIN_POLAR_ANGLE = Math.PI * 0.32;
 const MAX_POLAR_ANGLE = Math.PI * 0.46;
+const FOV_SPEED = 4;
 const IDLE_RESET_MS = 20_000;

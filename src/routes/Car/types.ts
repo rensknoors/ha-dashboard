@@ -25,7 +25,10 @@ export interface CarStatus {
   chargerPower: number | null;
   fullyChargedAt: Date | null;
   insideTemperature: number | null;
-  outsideTemperature: number | null;
+  /** In km/h; null while the car is parked. */
+  drivingSpeed: number | null;
+  /** When the car last reported where it is. */
+  updatedAt: Date | null;
 }
 
 export interface CarToggle {
