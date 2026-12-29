@@ -39,6 +39,20 @@ rest_command:
     method: post
     content_type: application/json
     payload: '{"seg": [{"id": 0, "of": {{ led }}}]}'
+  # Sets the effect and everything that belongs to it in one go.
+  # bursts: Fireworks Starburst in rainbow colors. plain: how the strip normally is.
+  nye_wled_effect:
+    url: http://192.168.86.246/json/state
+    method: post
+    content_type: application/json
+    payload: >-
+      {% set looks = {
+        'bursts': {'fx': 89, 'sx': 255, 'ix': 255, 'pal': 11,
+                   'col': [[255, 170, 40], [0, 0, 0], [0, 0, 0]]},
+        'plain': {'fx': 0, 'sx': 128, 'ix': 128, 'pal': 0,
+                  'col': [[255, 160, 0], [0, 0, 0], [0, 0, 0]]}
+      } %}
+      {{ {'on': true, 'bri': 255, 'seg': [dict(looks[look], id=0)]} | to_json }}
 
 script:
   nye_finale:
@@ -51,7 +65,7 @@ script:
         {{ now().timestamp() + 30 + states('input_number.nye_tv_delay') | float(0) }}
       # nye_sync restarts the show halfway: the lamps are then already remembered.
       is_restart: false
-      volume: 0.1
+      volume: 0.12
       # Until about the end of the song, which starts shortly after midnight.
       show_seconds: 230
       volume_before: >-
@@ -80,6 +94,14 @@ script:
         - light.hue_milliskin_spot_1
         - light.hue_milliskin_spot_2
         - light.hue_milliskin_spot_3
+      # These also twinkle during the song.
+      twinkle_lamps:
+        - light.hue_ambiance_spot_1
+        - light.hue_ambiance_spot_2
+        - light.hue_ambiance_spot_3
+        - light.hue_ambiance_spot_4
+        - light.hue_ambiance_spot_5
+        - light.hue_ambiance_spot_6
       colors:
         - [255, 170, 40]
         - [255, 40, 110]
@@ -107,8 +129,6 @@ script:
         data:
           variables:
             midnight: '{{ midnight }}'
-      - delay:
-          seconds: '{{ [midnight - 10 - now().timestamp(), 0] | max }}'
       # The tree stays on and the WLED counts down, so only the lamps dim.
       # Lamps that are off stay off.
       - action: light.turn_on
@@ -143,21 +163,21 @@ script:
               brightness_pct: 100
               rgb_color: [255, 170, 40]
               transition: 0
-          - sequence:
-              - action: light.turn_on
-                continue_on_error: true
-                target:
-                  entity_id: light.wled_2
-                data:
-                  brightness_pct: 100
-                  rgb_color: [255, 170, 40]
-                  effect: Fireworks
-              - action: number.set_value
-                continue_on_error: true
-                target:
-                  entity_id: number.wled_intensity_2
-                data:
-                  value: 200
+          - action: rest_command.nye_wled_effect
+            continue_on_error: true
+            data:
+              look: bursts
+      - repeat:
+          for_each: '{{ twinkle_lamps }}'
+          sequence:
+            - action: script.turn_on
+              continue_on_error: true
+              target:
+                entity_id: script.nye_twinkle
+              data:
+                variables:
+                  lamp: '{{ repeat.item }}'
+                  end: '{{ midnight + show_seconds }}'
       # One lamp per second until the song ends. That stays within what a Hue
       # bridge can handle, and it fades instead of strobing.
       - repeat:
@@ -173,9 +193,19 @@ script:
                 transition: 0.8
             - delay: '00:00:01'
       # Everything back to how it was before the show.
-      - action: scene.turn_on
+      - action: script.turn_off
         target:
-          entity_id: scene.nye_color_before
+          entity_id: script.nye_twinkle
+      - action: rest_command.nye_wled_effect
+        continue_on_error: true
+        data:
+          look: plain
+      - action: scene.turn_on
+        continue_on_error: true
+        target:
+          entity_id:
+            - scene.nye_white_before
+            - scene.nye_color_before
         data:
           transition: 4
       - action: select.select_option
@@ -341,6 +371,45 @@ script:
             midnight: '{{ midnight }}'
             is_restart: '{{ is_restart }}'
 
+  nye_twinkle:
+    alias: NYE twinkle
+    description: Fades one lamp up and down in its own random rhythm.
+    # Runs once for every lamp, all at the same time.
+    mode: parallel
+    max: 10
+    fields:
+      lamp:
+        description: The lamp to fade.
+      end:
+        description: Timestamp at which it stops.
+    sequence:
+      - delay:
+          milliseconds: '{{ range(1000, 3500) | random }}'
+      - repeat:
+          while: '{{ now().timestamp() < end }}'
+          sequence:
+            - variables:
+                fade: '{{ range(8, 22) | random / 10 }}'
+            # 1% looks almost off, and unlike off it fades smoothly.
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: '{{ lamp }}'
+              data:
+                brightness_pct: 1
+                transition: '{{ fade }}'
+            - delay:
+                milliseconds: '{{ (fade * 1000) | int + range(100, 900) | random }}'
+            - action: light.turn_on
+              continue_on_error: true
+              target:
+                entity_id: '{{ lamp }}'
+              data:
+                brightness_pct: '{{ range(65, 81) | random }}'
+                transition: '{{ fade }}'
+            - delay:
+                milliseconds: '{{ (fade * 1000) | int + range(100, 900) | random }}'
+
   nye_wled_countdown:
     alias: NYE WLED countdown
     description: Runs once around the TV like a clock, with a beat every second.
@@ -426,6 +495,7 @@ script:
             - script.nye_finale
             - script.nye_sync
             - script.nye_play_song
+            - script.nye_twinkle
             - script.nye_wled_countdown
       - action: media_player.volume_set
         continue_on_error: true
@@ -444,6 +514,10 @@ script:
               entity_id: media_player.sonos_living_room
             data:
               source: TV
+      - action: rest_command.nye_wled_effect
+        continue_on_error: true
+        data:
+          look: plain
       - action: scene.turn_on
         continue_on_error: true
         target:
