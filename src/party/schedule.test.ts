@@ -4,8 +4,8 @@ import { getPartyPhase, getSecondsToMidnight } from './schedule';
 
 describe('getPartyPhase', () => {
   it.each([
-    ['2026-12-31T21:29:59', 'sober', 0],
-    ['2026-12-31T21:30:00', 'drunk', 1],
+    ['2026-12-31T20:59:59', 'sober', 0],
+    ['2026-12-31T21:00:00', 'drunk', 1],
     ['2026-12-31T22:59:59', 'drunk', 3],
     ['2026-12-31T23:58:59', 'drunk', 5],
     ['2026-12-31T23:59:00', 'countdown', 5],

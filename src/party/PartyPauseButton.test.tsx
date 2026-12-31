@@ -66,7 +66,7 @@ describe('PartyPauseButton', () => {
   });
 
   it('is only there during the party', () => {
-    vi.setSystemTime(new Date('2026-12-31T21:29:00'));
+    vi.setSystemTime(new Date('2026-12-31T20:59:00'));
     render(<Dashboard />);
     expect(screen.queryByRole('button')).toBeNull();
   });
