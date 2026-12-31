@@ -1,6 +1,5 @@
 import { HassConnect } from '@hakit/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ToastContainer } from 'react-toastify';
 
 import { Router } from './routes/Router';
 
@@ -16,11 +15,6 @@ const App = () => {
     >
       <QueryClientProvider client={queryClient}>
         <Router />
-        <ToastContainer
-          position="bottom-left"
-          theme="dark"
-          closeOnClick={true}
-        />
       </QueryClientProvider>
     </HassConnect>
   );

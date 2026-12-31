@@ -6,13 +6,10 @@ import { GraphCard } from '@/components/molecules/GraphCard/GraphCard';
 import { LightCard } from '@/components/molecules/LightCard/LightCard';
 import { MediaCard } from '@/components/molecules/MediaCard/MediaCard';
 import { useActiveMediaPlayer } from '@/hooks/useActiveMediaPlayer';
-import { useLowBatteryNotification } from '@/hooks/useLowBatteryNotification';
 import { getLightLabels } from '@/party/texts';
 import { usePartyPhase } from '@/party/usePartyPhase';
 
 const Home = () => {
-  useLowBatteryNotification();
-
   const activeMediaPlayer = useActiveMediaPlayer();
   const lightLabels = getLightLabels(usePartyPhase());
 
