@@ -11,7 +11,7 @@ export const SOBER: PartyPhase = { kind: 'sober', level: 0 };
 /** Local times, in chronological order. Each phase lasts until the next one. */
 const SCHEDULE: { from: Date; phase: PartyPhase }[] = [
   {
-    from: new Date('2026-12-31T21:30:00'),
+    from: new Date('2026-12-31T21:00:00'),
     phase: { kind: 'drunk', level: 1 },
   },
   {

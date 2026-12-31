@@ -29,7 +29,7 @@ describe('PartyBackdrop', () => {
   afterEach(cleanup);
 
   it('fills the glass towards midnight', () => {
-    const fills = ['21:30', '22:00', '22:30', '23:00', '23:30'].map((time) =>
+    const fills = ['21:00', '22:00', '22:30', '23:00', '23:30'].map((time) =>
       getFillAt(`2026-12-31T${time}:00`)
     );
     expect(fills).toEqual([...fills].sort((a, b) => a - b));
