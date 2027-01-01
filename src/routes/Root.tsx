@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom';
 
+import { LowBatteries } from '@/components/organisms/LowBatteries/LowBatteries';
 import { SideBar } from '@/components/organisms/Sidebar/Sidebar';
 import { PartyBackdrop } from '@/party/PartyBackdrop';
 import { PartyOverlay, usePartyTakeover } from '@/party/PartyOverlay';
@@ -34,6 +35,7 @@ const Root = () => {
           <PersistentCar />
         </div>
       </div>
+      <LowBatteries />
       {!isCar && <PartyPauseButton />}
       <PartyOverlay {...partyTakeover} />
     </>

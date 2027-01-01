@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { LowBatteryButton } from './LowBatteryButton';
+import { LowBatteries } from './LowBatteries';
 
 let sensors: Record<string, [name: string, state: string]> = {};
 
@@ -28,7 +28,7 @@ test('stays away while no battery needs replacing', () => {
     'sensor.pixel_9_battery_level': ['Pixel 9 Battery level', '5'],
     'sensor.tesla_model_3_battery_level': ['Tesla Model 3 Battery level', '9'],
   };
-  render(<LowBatteryButton />);
+  render(<LowBatteries />);
 
   expect(screen.queryByRole('button')).toBeNull();
 });
@@ -39,7 +39,7 @@ test('counts the low batteries and lists them, the emptiest first', () => {
     'sensor.kantoor_dimmer_battery_level': ['Kantoor dimmer Battery', '7'],
     'sensor.voordeur_battery_percentage': ['Voordeur Battery percentage', '12'],
   };
-  render(<LowBatteryButton />);
+  render(<LowBatteries />);
 
   fireEvent.click(
     screen.getByRole('button', { name: '3 batterijen bijna leeg' })
@@ -52,21 +52,35 @@ test('counts the low batteries and lists them, the emptiest first', () => {
   ]);
 });
 
+test('opens from the corner and closes on a tap next to it', () => {
+  sensors = {
+    'sensor.kantoor_dimmer_battery_level': ['Kantoor dimmer Battery', '7'],
+  };
+  render(<LowBatteries />);
+  const toggle = screen.getByRole('button', { name: '1 batterij bijna leeg' });
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+  fireEvent.click(screen.getByTestId('low-batteries-backdrop'));
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+});
+
 test('does not reopen by itself when another battery runs low', () => {
   const low = {
     'sensor.kantoor_dimmer_battery_level': ['Kantoor dimmer Battery', '7'],
   } satisfies typeof sensors;
   sensors = low;
-  const { rerender } = render(<LowBatteryButton />);
-  fireEvent.click(
-    screen.getByRole('button', { name: '1 batterij bijna leeg' })
-  );
-  expect(getRows()).toHaveLength(1);
+  const { rerender } = render(<LowBatteries />);
+  fireEvent.click(screen.getByRole('button'));
 
   sensors = {};
-  rerender(<LowBatteryButton />);
+  rerender(<LowBatteries />);
   sensors = low;
-  rerender(<LowBatteryButton />);
+  rerender(<LowBatteries />);
 
-  expect(screen.queryByRole('listitem')).toBeNull();
+  expect(screen.getByRole('button').getAttribute('aria-expanded')).toBe(
+    'false'
+  );
 });

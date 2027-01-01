@@ -11,8 +11,6 @@ import {
 } from '@/components/atoms/TileButton/TileButton';
 import { ROUTES } from '@/routes/routes';
 
-import { LowBatteryButton } from './LowBatteryButton';
-
 const REMINDERS_ENTITY = 'todo.reminders' as const;
 
 const TodoCountBadge = () => {
@@ -90,7 +88,6 @@ const SideBar = () => {
         {buttons.map((route) => (
           <TileButton key={route.path} {...route} />
         ))}
-        <LowBatteryButton />
       </div>
     </nav>
   );
